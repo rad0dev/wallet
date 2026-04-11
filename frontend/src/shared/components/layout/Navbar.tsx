@@ -1,10 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '@/shared/components/ui/button'
+import { useAuth } from '@/shared/context/AuthContext'
 import walletLogo from '@/assets/wallet.svg'
 import hamburgerImg from '@/assets/hamburger.svg'
 
 export function Navbar() {
-  const isLoggedIn = false
+  const authCtx = useAuth()
+  const isLoggedIn = !!authCtx.user
   const navItems = isLoggedIn
     ? [{ label: 'Dashboard', href: '#dashboard' }]
     : []
@@ -29,14 +31,24 @@ export function Navbar() {
             ))}
           </div>
         )}
+
         <div className="hidden md:flex items-center gap-3">
-          <Button size="lg" asChild>
-            <Link to="/login">Login</Link>
-          </Button>
-          <Button variant="ghost" size="lg" asChild>
-            <Link to="/register">Register</Link>
-          </Button>
+          {isLoggedIn ? (
+            <Button variant="ghost" size="lg" onClick={authCtx.logout}>
+              Logout
+            </Button>
+          ) : (
+            <>
+              <Button size="lg" asChild>
+                <Link to="/login">Login</Link>
+              </Button>
+              <Button variant="ghost" size="lg" asChild>
+                <Link to="/register">Register</Link>
+              </Button>
+            </>
+          )}
         </div>
+
         <button className="md:hidden p-2">
           <img src={hamburgerImg} width={24} height={24} />
         </button>

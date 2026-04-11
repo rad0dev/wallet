@@ -1,7 +1,35 @@
+import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+import { useAuth } from '@/shared/context/AuthContext'
 
 export function LoginForm() {
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const [error, setError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setError(null)
+    setIsLoading(true)
+
+    const form = e.currentTarget
+    const email = (form.elements.namedItem('email') as HTMLInputElement).value
+    const password = (form.elements.namedItem('password') as HTMLInputElement)
+      .value
+
+    try {
+      await login(email, password)
+      navigate({ to: '/' })
+    } catch {
+      setError('Invalid email or password.')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   return (
     <div className="flex flex-1 items-center justify-center px-6 py-16">
       <div className="w-full max-w-sm">
@@ -14,7 +42,7 @@ export function LoginForm() {
           </p>
         </div>
 
-        <form className="space-y-4">
+        <form className="space-y-4" onSubmit={handleSubmit}>
           <div className="space-y-1.5">
             <label htmlFor="email" className="text-sm font-medium">
               Email address
@@ -25,6 +53,7 @@ export function LoginForm() {
               placeholder="you@example.com"
               autoComplete="email"
               className="bg-secondary border-border/50 focus:border-primary"
+              required
             />
           </div>
 
@@ -36,13 +65,16 @@ export function LoginForm() {
               id="password"
               type="password"
               placeholder="At least 8 characters"
-              autoComplete="new-password"
+              autoComplete="current-password"
               className="bg-secondary border-border/50 focus:border-primary"
+              required
             />
           </div>
 
-          <Button type="submit" className="w-full mt-2">
-            Sign In
+          {error && <p className="text-sm text-destructive">{error}</p>}
+
+          <Button type="submit" className="w-full mt-2" disabled={isLoading}>
+            {isLoading ? 'Signing in...' : 'Sign In'}
           </Button>
         </form>
       </div>
