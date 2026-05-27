@@ -121,6 +121,7 @@ router.post('/refreshToken', async (req, res) => {
       user: { id: user.id, email: user.email, name: user.name },
     })
   } catch (err) {
+    console.log(err)
     return res.status(500).json({ error: 'Internal server error' })
   }
 })

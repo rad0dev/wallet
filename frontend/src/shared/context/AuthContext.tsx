@@ -5,7 +5,12 @@ import {
   useEffect,
   type ReactNode,
 } from 'react'
-import { api, setAccessToken, setOnAuthFailure } from '@/shared/lib/axios'
+import {
+  api,
+  refreshSession,
+  setAccessToken,
+  setOnAuthFailure,
+} from '@/shared/lib/axios'
 import { useNavigate } from '@tanstack/react-router'
 
 interface User {
@@ -14,7 +19,7 @@ interface User {
   name: string
 }
 
-interface AuthContextValue {
+export interface AuthContextValue {
   user: User | null
   accessToken: string | null
   login: (email: string, password: string) => Promise<void>
@@ -38,12 +43,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       navigate({ to: '/login' })
     })
 
-    api
-      .post('/auth/refreshToken')
-      .then(({ data }) => {
-        setToken(data.accessToken)
-        setAccessToken(data.accessToken)
-        setUser(data.user)
+    refreshSession()
+      .then(({ accessToken, user }) => {
+        setAccessToken(accessToken)
+        setToken(accessToken)
+        setUser(user)
       })
       .catch(() => {})
       .finally(() => setIsLoading(false))
@@ -51,22 +55,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function login(email: string, password: string) {
     const { data } = await api.post('/auth/login', { email, password })
-    setToken(data.accessToken)
     setAccessToken(data.accessToken)
+    setToken(data.accessToken)
     setUser(data.user)
   }
 
   async function register(email: string, password: string, name: string) {
     const { data } = await api.post('/auth/register', { email, password, name })
-    setToken(data.accessToken)
     setAccessToken(data.accessToken)
+    setToken(data.accessToken)
     setUser(data.user)
   }
 
   async function logout() {
     await api.post('/auth/logout')
     setToken(null)
-    setAccessToken(null)
     setUser(null)
     navigate({ to: '/' })
   }

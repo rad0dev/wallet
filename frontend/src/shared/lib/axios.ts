@@ -1,12 +1,17 @@
 import axios from 'axios'
 
+interface RefreshResult {
+  accessToken: string
+  user: { id: string; email: string; name: string }
+}
+
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   withCredentials: true,
 })
 
 let accessToken: string | null = null
-let refreshPromise: Promise<string> | null = null
+let refreshPromise: Promise<RefreshResult> | null = null
 let onAuthFailure: (() => void) | null = null
 
 export function setAccessToken(token: string | null) {
@@ -17,14 +22,17 @@ export function setOnAuthFailure(callback: () => void) {
   onAuthFailure = callback
 }
 
-function refreshAccessToken() {
+export function refreshSession(): Promise<RefreshResult> {
   refreshPromise ??= axios
     .post(
       `${import.meta.env.VITE_API_URL}/auth/refreshToken`,
       {},
       { withCredentials: true }
     )
-    .then(({ data }) => data.accessToken)
+    .then(({ data }) => {
+      setAccessToken(data.accessToken)
+      return data
+    })
     .finally(() => {
       refreshPromise = null
     })
@@ -48,9 +56,9 @@ api.interceptors.response.use(
       originalRequest._retry = true
 
       try {
-        const token = await refreshAccessToken()
-        setAccessToken(token)
-        originalRequest.headers.Authorization = `Bearer ${token}`
+        const result = await refreshSession()
+        setAccessToken(result.accessToken)
+        originalRequest.headers.Authorization = `Bearer ${result.accessToken}`
         return api(originalRequest)
       } catch {
         setAccessToken(null)

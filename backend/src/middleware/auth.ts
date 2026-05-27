@@ -1,23 +1,17 @@
-import jwt from 'jsonwebtoken'
 import type { Request, Response, NextFunction } from 'express'
-import { env } from '../lib/env'
+import { verifyAccessToken } from '../utils/jwt'
 
 export function isAuthenticated(
   req: Request,
   res: Response,
   next: NextFunction
 ) {
-  const { authorization } = req.headers
-
-  if (!authorization) {
-    return res.status(401).json({ error: 'Unauthorized' })
-  }
-
   try {
-    const token = authorization.split(' ')[1]
-    const payload = jwt.verify(token, env.JWT_SECRET)
+    const token = req.headers.authorization?.split(' ')[1]
+    if (!token) return res.status(401).json({ error: 'Unauthorized' })
+    const decoded = verifyAccessToken(token)
 
-    res.locals.payload = payload
+    res.locals.userId = decoded.userId
   } catch (err) {
     return res.status(401).json({ error: 'Unauthorized' })
   }

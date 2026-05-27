@@ -2,7 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { routeTree } from './routeTree.gen'
-import { AuthProvider } from '@/shared/context/AuthContext'
+import { AuthProvider, useAuth } from '@/shared/context/AuthContext'
+
 import './index.css'
 
 const router = createRouter({
@@ -10,6 +11,9 @@ const router = createRouter({
   defaultPreload: 'intent',
   defaultStaleTime: 5000,
   scrollRestoration: true,
+  context: {
+    auth: undefined!,
+  },
 })
 
 declare module '@tanstack/react-router' {
@@ -18,10 +22,16 @@ declare module '@tanstack/react-router' {
   }
 }
 
+function InnerApp() {
+  const auth = useAuth()
+  if (auth.isLoading) return <div>Loading...</div>
+  return <RouterProvider router={router} context={{ auth }} />
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
-      <RouterProvider router={router} />
+      <InnerApp />
     </AuthProvider>
   </StrictMode>
 )
