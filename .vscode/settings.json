@@ -12,6 +12,9 @@
   "editor.formatOnPaste": true,
   "editor.formatOnSave": true,
   "editor.formatOnSaveMode": "file",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
   "files.autoSave": "onFocusChange",
   "[prisma]": {
     "editor.defaultFormatter": "Prisma.prisma"
