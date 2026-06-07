@@ -18,3 +18,12 @@ export function createWallet(userId: string, name: string) {
     },
   })
 }
+
+export function deleteWallet(userId: string, id: string) {
+  return prisma.wallet.delete({
+    where: {
+      userId,
+      id,
+    },
+  })
+}

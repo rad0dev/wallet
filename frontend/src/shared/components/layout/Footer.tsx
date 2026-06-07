@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import walletLogo from '@/assets/wallet.svg'
+
+import walletLogo from '@/assets/wallet-dark.svg'
 
 export function Footer() {
   return (

@@ -1,17 +1,18 @@
+import { useNavigate } from '@tanstack/react-router'
 import {
   createContext,
-  useContext,
-  useState,
-  useEffect,
   type ReactNode,
+  useContext,
+  useEffect,
+  useState,
 } from 'react'
+
 import {
   api,
   refreshSession,
   setAccessToken,
   setOnAuthFailure,
 } from '@/shared/lib/axios'
-import { useNavigate } from '@tanstack/react-router'
 
 interface User {
   id: string
@@ -51,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {})
       .finally(() => setIsLoading(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   async function login(email: string, password: string) {

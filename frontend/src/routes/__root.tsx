@@ -1,8 +1,10 @@
 import type { AuthContextValue } from '@/shared/context/AuthContext'
+
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
-import { Navbar } from '@/shared/components/layout/Navbar'
+
 import { Footer } from '@/shared/components/layout/Footer'
+import { Navbar } from '@/shared/components/layout/Navbar'
 
 interface MyRouterContext {
   // The ReturnType of your useAuth hook or the value of your AuthContext
@@ -14,7 +16,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
-        <main className="flex flex-col flex-1">
+        <main className="flex flex-col flex-1 pt-24 pb-16">
           <Outlet />
           <TanStackRouterDevtools />
         </main>

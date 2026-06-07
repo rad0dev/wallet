@@ -2,7 +2,6 @@ import { api } from '@/shared/lib/axios'
 
 export async function fetchWallets() {
   const res = await api.get('/wallets')
-  console.log(res)
 
   return res?.data || null
 }

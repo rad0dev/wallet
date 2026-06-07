@@ -27,7 +27,9 @@ router.post('/register', async (req, res) => {
     const { email, password, name } = req.body
 
     if (!email || !password || !name) {
-      return res.status(400).json({ error: "Register fields haven't provided" })
+      return res
+        .status(400)
+        .json({ error: "Register fields haven't been provided" })
     }
 
     const user = await createUserByEmailAndPassword({ email, password, name })
@@ -56,7 +58,9 @@ router.post('/login', async (req, res) => {
     const { email, password } = req.body
 
     if (!email || !password) {
-      return res.status(400).json({ error: "Login fields haven't provided" })
+      return res
+        .status(400)
+        .json({ error: "Login fields haven't been provided" })
     }
 
     const user = await findUserByEmail(email)

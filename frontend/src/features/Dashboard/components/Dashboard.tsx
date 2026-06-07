@@ -1,25 +1,25 @@
 // import { Link } from '@tanstack/react-router'
-import type { SubmitEvent } from 'react'
 import type { WalletModel } from '../types/wallet.types'
-import { api } from '@/shared/lib/axios'
+import type { SubmitEvent } from 'react'
+
+import { useRouter } from '@tanstack/react-router'
+import {
+  MoreHorizontal as MoreHorizontalIcon,
+  Plus as PlusIcon,
+  Trash2 as TrashIcon,
+  Wallet as WalletIcon,
+} from 'lucide-react'
+import { useState } from 'react'
+
+import { Route } from '@/routes/_auth/dashboard'
 import { Button } from '@/shared/components/ui/button'
 import {
   Card,
   CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/shared/components/ui/card'
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@/shared/components/ui/empty'
+import { Container } from '@/shared/components/ui/container'
 import {
   Dialog,
   DialogClose,
@@ -28,24 +28,42 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/shared/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/shared/components/ui/empty'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
-import { Route } from '@/routes/_auth/dashboard'
-import { Wallet as WalletIcon } from 'lucide-react'
+import { api } from '@/shared/lib/axios'
 
 export function Dashboard() {
   const wallets: WalletModel[] | null = Route.useLoaderData()
+  const router = useRouter()
+  const [selectedWallet, setSelectedWallet] = useState<WalletModel | null>(null)
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
 
   async function handleNewWalletSubmit(e: SubmitEvent<HTMLFormElement>) {
-    console.log('handleNewWalletSubmit')
     e.preventDefault()
     const form = e.currentTarget
     const name = (form.elements.namedItem('name') as HTMLInputElement).value
 
     try {
-      const { data } = await api.post('wallets', { name })
+      await api.post('wallets', { name })
+      setIsAddDialogOpen(false)
+      router.invalidate()
     } catch {
       // setError('Invalid email or password.')
     } finally {
@@ -53,68 +71,149 @@ export function Dashboard() {
     }
   }
 
-  if (!wallets || !wallets.length) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <WalletIcon />
-          </EmptyMedia>
-          <EmptyTitle>No Wallets Yet</EmptyTitle>
-          <EmptyDescription>
-            Get started by creating your first wallet
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button>Create Wallet</Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-md">
-              <form onSubmit={handleNewWalletSubmit} className="contents">
-                <DialogHeader>
-                  <DialogTitle>Create Wallet</DialogTitle>
-                  <DialogDescription>
-                    Give your wallet a name to help you organize your savings.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="flex items-center gap-2">
-                  <div className="grid flex-1 gap-2">
-                    <Label htmlFor="name">Wallet Name</Label>
-                    <Input id="name" />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <DialogClose asChild>
-                    <Button variant="outline">Cancel</Button>
-                  </DialogClose>
-                  <Button type="submit">Create</Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </EmptyContent>
-      </Empty>
-    )
+  function handleDeleteWallet(wallet: WalletModel) {
+    setSelectedWallet(wallet)
+    setIsDeleteDialogOpen(true)
+  }
+
+  async function handleDeleteWalletSubmit() {
+    if (!selectedWallet) {
+      return
+    }
+    api
+      .delete(`wallets/${selectedWallet.id}`)
+      .then(() => {
+        setIsDeleteDialogOpen(false)
+        router.invalidate()
+      })
+      .catch(() => {})
   }
 
   return (
-    <section className="relative min-h-screen pt-24 pb-16">
-      <div className="relative mx-auto max-w-7xl px-6">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {wallets.map((wallet) => (
-            <Card key={wallet.id} className="w-full max-w-sm">
-              <CardHeader>
-                <CardTitle>{wallet.name}</CardTitle>
-                <CardAction></CardAction>
-              </CardHeader>
-              <CardContent>
-                <pre>{JSON.stringify(wallet)}</pre>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
-    </section>
+    <>
+      <section className="mb-8">
+        <Container>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight">
+                Your Wallets
+              </h1>
+              <p className="text-muted-foreground mt-1">
+                3 wallets · 500 PLN total
+              </p>
+            </div>
+            <Button
+              onClick={() => {
+                setIsAddDialogOpen(true)
+              }}
+              className="gap-2"
+            >
+              <PlusIcon className="h-4 w-4" />
+              New Wallet
+            </Button>
+          </div>
+        </Container>
+      </section>
+      <section>
+        <Container>
+          {!wallets || !wallets.length ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <WalletIcon />
+                </EmptyMedia>
+                <EmptyTitle>No Wallets Yet</EmptyTitle>
+                <EmptyDescription>
+                  Get started by creating your first wallet
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button
+                  onClick={() => {
+                    setIsAddDialogOpen(true)
+                  }}
+                >
+                  Create Wallet
+                </Button>
+              </EmptyContent>
+            </Empty>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {wallets.map((wallet) => (
+                <Card key={wallet.id} className="w-full max-w-sm">
+                  <CardHeader>
+                    <CardTitle>{wallet.name}</CardTitle>
+                    <CardAction>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreHorizontalIcon className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                          <DropdownMenuGroup>
+                            <DropdownMenuItem
+                              className="text-destructive"
+                              onClick={() => {
+                                handleDeleteWallet(wallet)
+                              }}
+                            >
+                              <TrashIcon className="h-4 w-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </CardAction>
+                  </CardHeader>
+                </Card>
+              ))}
+            </div>
+          )}
+        </Container>
+      </section>
+      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <form onSubmit={handleNewWalletSubmit} className="contents">
+            <DialogHeader>
+              <DialogTitle>Create Wallet</DialogTitle>
+              <DialogDescription>
+                Give your wallet a name to help you organize your savings.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex items-center gap-2">
+              <div className="grid flex-1 gap-2">
+                <Label htmlFor="name">Wallet Name</Label>
+                <Input id="name" />
+              </div>
+            </div>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="outline">Cancel</Button>
+              </DialogClose>
+              <Button type="submit">Create</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete Wallet</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete wallet?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button variant="destructive" onClick={handleDeleteWalletSubmit}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

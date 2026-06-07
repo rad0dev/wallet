@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
+import { ArrowRight, BarChart3, Shield, Zap } from 'lucide-react'
+
 import { Button } from '@/shared/components/ui/button'
-import { ArrowRight, Shield, Zap, BarChart3 } from 'lucide-react'
 
 export function Homepage() {
   return (
-    <section className="relative min-h-screen pt-24 pb-16">
+    <section className="relative pt-24 pb-16">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-background to-background" />
 
       <div className="relative mx-auto max-w-7xl px-6">

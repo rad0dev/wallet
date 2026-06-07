@@ -1,25 +1,13 @@
 import { Link } from '@tanstack/react-router'
+
+import hamburgerImg from '@/assets/hamburger.svg'
+import walletLogo from '@/assets/wallet-dark.svg'
 import { Button } from '@/shared/components/ui/button'
 import { useAuth } from '@/shared/context/AuthContext'
-import { useNavigate } from '@tanstack/react-router'
-import walletLogo from '@/assets/wallet.svg'
-import hamburgerImg from '@/assets/hamburger.svg'
 
 export function Navbar() {
-  const navigate = useNavigate()
   const { user, logout } = useAuth()
   const navItems = user ? [{ label: 'Dashboard', href: '/dashboard' }] : []
-
-  async function handleLogout() {
-    try {
-      await logout()
-      navigate({ to: '/' })
-    } catch {
-      // setError('Invalid email or password.')
-    } finally {
-      // setIsLoading(false)
-    }
-  }
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
