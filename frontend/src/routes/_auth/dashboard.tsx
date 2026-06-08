@@ -1,9 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { Dashboard } from '@/features/Dashboard/components/Dashboard'
-import { fetchWallets } from '@/features/Dashboard/lib/utils'
+import { fetchWallets } from '@/features/wallet/lib/api'
+import { DashboardPage } from '@/pages/DashboardPage'
 
 export const Route = createFileRoute('/_auth/dashboard')({
   loader: () => fetchWallets(),
-  component: Dashboard,
+  component: DashboardPage,
 })

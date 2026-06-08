@@ -1,8 +1,7 @@
-// import { Link } from '@tanstack/react-router'
-import type { WalletModel } from '../types/wallet.types'
+import type { WalletModel } from '@/features/wallet/types/wallet.types'
 import type { SubmitEvent } from 'react'
 
-import { useRouter } from '@tanstack/react-router'
+import { getRouteApi, useRouter } from '@tanstack/react-router'
 import {
   MoreHorizontal as MoreHorizontalIcon,
   Plus as PlusIcon,
@@ -11,7 +10,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
-import { Route } from '@/routes/_auth/dashboard'
+import { createWallet, deleteWallet } from '@/features/wallet/lib/api'
 import { Button } from '@/shared/components/ui/button'
 import {
   Card,
@@ -46,10 +45,11 @@ import {
 } from '@/shared/components/ui/empty'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
-import { api } from '@/shared/lib/axios'
 
-export function Dashboard() {
-  const wallets: WalletModel[] | null = Route.useLoaderData()
+const routeApi = getRouteApi('/_auth/dashboard')
+
+export function DashboardPage() {
+  const wallets: WalletModel[] | null = routeApi.useLoaderData()
   const router = useRouter()
   const [selectedWallet, setSelectedWallet] = useState<WalletModel | null>(null)
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
@@ -60,14 +60,17 @@ export function Dashboard() {
     const form = e.currentTarget
     const name = (form.elements.namedItem('name') as HTMLInputElement).value
 
+    if (!name || !name.trim()) {
+      console.log('Wallet name not provided')
+      return
+    }
+
     try {
-      await api.post('wallets', { name })
+      await createWallet(name)
       setIsAddDialogOpen(false)
       router.invalidate()
-    } catch {
-      // setError('Invalid email or password.')
-    } finally {
-      // setIsLoading(false)
+    } catch (err) {
+      console.log(err)
     }
   }
 
@@ -78,15 +81,17 @@ export function Dashboard() {
 
   async function handleDeleteWalletSubmit() {
     if (!selectedWallet) {
+      console.log('An error occured')
       return
     }
-    api
-      .delete(`wallets/${selectedWallet.id}`)
-      .then(() => {
-        setIsDeleteDialogOpen(false)
-        router.invalidate()
-      })
-      .catch(() => {})
+
+    try {
+      await deleteWallet(selectedWallet.id)
+      setIsDeleteDialogOpen(false)
+      router.invalidate()
+    } catch (err) {
+      console.log(err)
+    }
   }
 
   return (

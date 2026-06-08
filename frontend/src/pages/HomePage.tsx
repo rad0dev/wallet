@@ -3,7 +3,7 @@ import { ArrowRight, BarChart3, Shield, Zap } from 'lucide-react'
 
 import { Button } from '@/shared/components/ui/button'
 
-export function Homepage() {
+export function HomePage() {
   return (
     <section className="relative pt-24 pb-16">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-background to-background" />

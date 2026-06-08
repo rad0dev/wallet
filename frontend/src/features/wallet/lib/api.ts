@@ -11,3 +11,9 @@ export async function createWallet(name: string) {
 
   return res
 }
+
+export async function deleteWallet(id: string) {
+  const res = await api.delete(`/wallets/${id}`)
+
+  return res
+}

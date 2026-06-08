@@ -5,7 +5,7 @@ import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { useAuth } from '@/shared/context/AuthContext'
 
-export function RegisterForm() {
+export function RegisterPage() {
   const { register } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
