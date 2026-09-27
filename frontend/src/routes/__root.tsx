@@ -16,7 +16,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
-        <main className="flex flex-col flex-1 pt-24 pb-16">
+        <main className="flex flex-col flex-1 pt-27 pb-16">
           <Outlet />
           <TanStackRouterDevtools />
         </main>

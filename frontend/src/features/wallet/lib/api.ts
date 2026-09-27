@@ -6,6 +6,12 @@ export async function fetchWallets() {
   return res?.data || null
 }
 
+export async function fetchWallet(id: string) {
+  const res = await api.get(`/wallets/${id}`)
+
+  return res?.data || null
+}
+
 export async function createWallet(name: string) {
   const res = await api.post('/wallets', { name })
 

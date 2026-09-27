@@ -1,7 +1,7 @@
 import type { WalletModel } from '@/features/wallet/types/wallet.types'
 import type { SubmitEvent } from 'react'
 
-import { getRouteApi, useRouter } from '@tanstack/react-router'
+import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import {
   MoreHorizontal as MoreHorizontalIcon,
   Plus as PlusIcon,
@@ -45,6 +45,7 @@ import {
 } from '@/shared/components/ui/empty'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
+import { PageHeader } from '@/shared/components/ui/page-header'
 
 const routeApi = getRouteApi('/_auth/dashboard')
 
@@ -98,25 +99,27 @@ export function DashboardPage() {
     <>
       <section className="mb-8">
         <Container>
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">
-                Your Wallets
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                3 wallets · 500 PLN total
-              </p>
-            </div>
-            <Button
-              onClick={() => {
-                setIsAddDialogOpen(true)
-              }}
-              className="gap-2"
-            >
-              <PlusIcon className="h-4 w-4" />
-              New Wallet
-            </Button>
-          </div>
+          <PageHeader
+            heading="Your Wallets"
+            description={
+              (wallets?.length
+                ? wallets.length === 1
+                  ? '1 wallet'
+                  : `${wallets.length} wallets`
+                : 'No wallets') + ' · X PLN total'
+            }
+            button={
+              <Button
+                onClick={() => {
+                  setIsAddDialogOpen(true)
+                }}
+                className="gap-2"
+              >
+                <PlusIcon className="h-4 w-4" />
+                New Wallet
+              </Button>
+            }
+          />
         </Container>
       </section>
       <section>
@@ -145,13 +148,25 @@ export function DashboardPage() {
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {wallets.map((wallet) => (
-                <Card key={wallet.id} className="w-full max-w-sm">
+                <Card
+                  key={wallet.id}
+                  className="relative w-full max-w-sm border transition-all hover:border-primary/40"
+                >
+                  <Link
+                    to="/wallet/$walletId"
+                    params={{ walletId: wallet.id }}
+                    className="absolute inset-[0]"
+                  />
                   <CardHeader>
                     <CardTitle>{wallet.name}</CardTitle>
                     <CardAction>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="relative"
+                          >
                             <MoreHorizontalIcon className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>

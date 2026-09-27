@@ -5,7 +5,9 @@ import {
   createWallet,
   deleteWallet,
   findWalletsByUserId,
+  findWalletById,
 } from '../services/wallet'
+import { findInvestmentsByWalletId } from '../services/investment'
 
 export const router = Router()
 
@@ -15,6 +17,30 @@ router.get('/', isAuthenticated, async (_req, res) => {
     const wallets = await findWalletsByUserId(userId)
 
     return res.status(200).json(wallets)
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+router.get('/:id', isAuthenticated, async (req, res) => {
+  try {
+    const id = req.params.id
+    const userId = res.locals.userId
+    const wallet = await findWalletById(userId, `${id}`)
+
+    return res.status(200).json(wallet)
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+router.get('/:id/investments', isAuthenticated, async (req, res) => {
+  try {
+    const walletId = req.params.id
+    const userId = res.locals.userId
+    const investments = await findInvestmentsByWalletId(userId, `${walletId}`)
+
+    return res.status(200).json(investments)
   } catch (err) {
     return res.status(500).json({ error: 'Internal server error' })
   }
@@ -39,11 +65,10 @@ router.post('/', isAuthenticated, async (req, res) => {
   }
 })
 
-router.delete('/:id', isAuthenticated, async (_req, res) => {
+router.delete('/:id', isAuthenticated, async (req, res) => {
   try {
     const userId = res.locals.userId
-    // const id = req.params.id
-    const id = '300'
+    const id = req.params.id
 
     if (!id) {
       return res.status(400).json({ error: "Wallet id hasn't been provided" })
