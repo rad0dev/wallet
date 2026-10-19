@@ -1,25 +1,24 @@
+import type { Wallet, WalletDto } from '@/features/wallet/schemas/wallet.schema'
+
+import { WalletSchema } from '@/features/wallet/schemas/wallet.schema'
 import { api } from '@/shared/lib/axios'
 
 export async function fetchWallets() {
-  const res = await api.get('/wallets')
+  const { data } = await api.get<WalletDto[]>('/wallets')
 
-  return res?.data || null
+  return WalletSchema.array().parse(data)
 }
 
-export async function fetchWallet(id: string) {
-  const res = await api.get(`/wallets/${id}`)
+export async function fetchWallet(id: Wallet['id']) {
+  const { data } = await api.get<WalletDto>(`/wallets/${id}`)
 
-  return res?.data || null
+  return WalletSchema.parse(data)
 }
 
-export async function createWallet(name: string) {
-  const res = await api.post('/wallets', { name })
-
-  return res
+export function createWallet(name: Wallet['name']) {
+  return api.post('/wallets', { name })
 }
 
-export async function deleteWallet(id: string) {
-  const res = await api.delete(`/wallets/${id}`)
-
-  return res
+export function deleteWallet(id: Wallet['id']) {
+  return api.delete(`/wallets/${id}`)
 }

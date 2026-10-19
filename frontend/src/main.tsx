@@ -1,3 +1,5 @@
+import { TanStackDevtools } from '@tanstack/react-devtools'
+import { formDevtoolsPlugin } from '@tanstack/react-form-devtools'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -35,5 +37,9 @@ createRoot(document.getElementById('root')!).render(
     <AuthProvider>
       <InnerApp />
     </AuthProvider>
+    <TanStackDevtools
+      config={{ hideUntilHover: true }}
+      plugins={[formDevtoolsPlugin()]}
+    />
   </StrictMode>
 )

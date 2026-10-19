@@ -1,4 +1,4 @@
-import { Prisma } from '../generated/prisma/client'
+import { InvestmentType, Prisma } from '../generated/prisma/client'
 import { Router } from 'express'
 import { isAuthenticated } from '../middleware/auth'
 import {
@@ -7,7 +7,10 @@ import {
   findWalletsByUserId,
   findWalletById,
 } from '../services/wallet'
-import { findInvestmentsByWalletId } from '../services/investment'
+import {
+  createInvestment,
+  findInvestmentsByWalletId,
+} from '../services/investment'
 
 export const router = Router()
 
@@ -29,18 +32,6 @@ router.get('/:id', isAuthenticated, async (req, res) => {
     const wallet = await findWalletById(userId, `${id}`)
 
     return res.status(200).json(wallet)
-  } catch (err) {
-    return res.status(500).json({ error: 'Internal server error' })
-  }
-})
-
-router.get('/:id/investments', isAuthenticated, async (req, res) => {
-  try {
-    const walletId = req.params.id
-    const userId = res.locals.userId
-    const investments = await findInvestmentsByWalletId(userId, `${walletId}`)
-
-    return res.status(200).json(investments)
   } catch (err) {
     return res.status(500).json({ error: 'Internal server error' })
   }
@@ -87,6 +78,51 @@ router.delete('/:id', isAuthenticated, async (req, res) => {
       return res.status(404).json({ error: 'Wallet not found' })
     }
 
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+router.get('/:id/investments', isAuthenticated, async (req, res) => {
+  try {
+    const walletId = req.params.id
+    const userId = res.locals.userId
+    const investments = await findInvestmentsByWalletId(userId, `${walletId}`)
+
+    return res.status(200).json(investments)
+  } catch (err) {
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+router.post('/:id/investments', isAuthenticated, async (req, res) => {
+  try {
+    const walletId = req.params.id
+    const userId = res.locals.userId
+    const { name, type, details } = req.body
+
+    if (!name) {
+      return res
+        .status(400)
+        .json({ error: "Investment name hasn't been provided" })
+    }
+
+    if (!Object.values(InvestmentType).includes(type) || !details) {
+      return res
+        .status(400)
+        .json({ error: "Investment type or details haven't been provided" })
+    }
+
+    const investment = await createInvestment(userId, {
+      name,
+      walletId: `${walletId}`,
+      type,
+      details,
+    })
+
+    return res.status(201).json({
+      data: investment,
+    })
+  } catch (err) {
     return res.status(500).json({ error: 'Internal server error' })
   }
 })

@@ -43,16 +43,18 @@ model Wallet {
 
 enum InvestmentType {
   DEPOSIT
+  SAVINGS_ACCOUNT
 }
 
 model Investment {
-  id        String         @id @default(uuid())
-  walletId  String
-  wallet    Wallet         @relation(fields: [walletId], references: [id], onDelete: Cascade)
-  name      String
-  type      InvestmentType
-  createdAt DateTime       @default(now())
-  deposit   Deposit?
+  id             String          @id @default(uuid())
+  walletId       String
+  wallet         Wallet          @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  name           String
+  type           InvestmentType
+  createdAt      DateTime        @default(now())
+  deposit        Deposit?
+  savingsAccount SavingsAccount?
 }
 
 enum DepositPeriodType {
@@ -61,21 +63,20 @@ enum DepositPeriodType {
   YEARS
 }
 
-enum DepositCompoundFreq {
-  MONTHLY
-  QUARTERLY
-  SEMI_ANNUALLY
-  ANNUALLY
-}
-
 model Deposit {
-  id                 String              @id @default(uuid())
-  investmentId       String              @unique
-  investment         Investment          @relation(fields: [investmentId], references: [id], onDelete: Cascade)
+  investmentId       String            @id
+  investment         Investment        @relation(fields: [investmentId], references: [id], onDelete: Cascade)
   amount             Decimal
   annualInterestRate Decimal
   period             Int
-  periodType         DepositPeriodType   @default(YEARS)
-  compoundFreq       DepositCompoundFreq @default(ANNUALLY)
-  startDate          DateTime
+  periodType         DepositPeriodType @default(MONTHS)
+  startDate          DateTime          @db.Date
+}
+
+model SavingsAccount {
+  investmentId       String     @id
+  investment         Investment @relation(fields: [investmentId], references: [id], onDelete: Cascade)
+  amount             Decimal
+  annualInterestRate Decimal
+  startDate          DateTime   @db.Date
 }

@@ -1,4 +1,4 @@
-import type { WalletModel } from '@/features/wallet/types/wallet.types'
+import type { Wallet } from '@/features/wallet/schemas/wallet.schema'
 import type { SubmitEvent } from 'react'
 
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
@@ -43,6 +43,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/shared/components/ui/empty'
+import { Field, FieldGroup } from '@/shared/components/ui/field'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
 import { PageHeader } from '@/shared/components/ui/page-header'
@@ -50,9 +51,9 @@ import { PageHeader } from '@/shared/components/ui/page-header'
 const routeApi = getRouteApi('/_auth/dashboard')
 
 export function DashboardPage() {
-  const wallets: WalletModel[] | null = routeApi.useLoaderData()
+  const wallets = routeApi.useLoaderData()
   const router = useRouter()
-  const [selectedWallet, setSelectedWallet] = useState<WalletModel | null>(null)
+  const [selectedWallet, setSelectedWallet] = useState<Wallet | null>(null)
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
 
@@ -75,7 +76,7 @@ export function DashboardPage() {
     }
   }
 
-  function handleDeleteWallet(wallet: WalletModel) {
+  function handleDeleteWallet(wallet: Wallet) {
     setSelectedWallet(wallet)
     setIsDeleteDialogOpen(true)
   }
@@ -201,12 +202,12 @@ export function DashboardPage() {
                 Give your wallet a name to help you organize your savings.
               </DialogDescription>
             </DialogHeader>
-            <div className="flex items-center gap-2">
-              <div className="grid flex-1 gap-2">
+            <FieldGroup>
+              <Field>
                 <Label htmlFor="name">Wallet Name</Label>
                 <Input id="name" />
-              </div>
-            </div>
+              </Field>
+            </FieldGroup>
             <DialogFooter>
               <DialogClose asChild>
                 <Button variant="outline">Cancel</Button>
