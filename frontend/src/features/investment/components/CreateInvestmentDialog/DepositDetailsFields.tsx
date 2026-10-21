@@ -1,4 +1,9 @@
 import { withForm } from '@/hooks/form'
+import { FieldGroup } from '@/shared/components/ui/field'
+import {
+  InputGroupAddon,
+  InputGroupText,
+} from '@/shared/components/ui/input-group'
 
 import { createInvestmentFormOptions } from '../../forms/create-investment-form.options'
 import { DEPOSIT_PERIOD_TYPE_OPTIONS } from '../constants/investment.constants'
@@ -8,25 +13,41 @@ export const DepositDetailsFields = withForm({
   render: function Render({ form }) {
     return (
       <>
-        <form.AppField name="details.DEPOSIT.amount">
-          {(field) => <field.InputField label="Amount" />}
-        </form.AppField>
-        <form.AppField name="details.DEPOSIT.annualInterestRate">
-          {(field) => <field.InputField label="Annual Interest Rate" />}
-        </form.AppField>
-        <form.AppField name="details.DEPOSIT.period">
-          {(field) => <field.InputField type="number" label="Period" />}
-        </form.AppField>
-        <form.AppField name="details.DEPOSIT.periodType">
-          {(field) => (
-            <field.SelectField
-              options={DEPOSIT_PERIOD_TYPE_OPTIONS}
-              label="Period Type"
-            />
-          )}
-        </form.AppField>
+        <FieldGroup className="grid grid-cols-2">
+          <form.AppField name="details.DEPOSIT.amount">
+            {(field) => (
+              <field.InputField label="Amount">
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>zł</InputGroupText>
+                </InputGroupAddon>
+              </field.InputField>
+            )}
+          </form.AppField>
+          <form.AppField name="details.DEPOSIT.annualInterestRate">
+            {(field) => (
+              <field.InputField label="Annual Interest Rate">
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>%</InputGroupText>
+                </InputGroupAddon>
+              </field.InputField>
+            )}
+          </form.AppField>
+        </FieldGroup>
+        <FieldGroup className="grid grid-cols-2">
+          <form.AppField name="details.DEPOSIT.period">
+            {(field) => <field.InputField type="number" label="Period" />}
+          </form.AppField>
+          <form.AppField name="details.DEPOSIT.periodType">
+            {(field) => (
+              <field.SelectField
+                options={DEPOSIT_PERIOD_TYPE_OPTIONS}
+                label="Period Type"
+              />
+            )}
+          </form.AppField>
+        </FieldGroup>
         <form.AppField name="details.DEPOSIT.startDate">
-          {(field) => <field.InputField type="date" label="Start Date" />}
+          {(field) => <field.DateField label="Start Date" />}
         </form.AppField>
       </>
     )

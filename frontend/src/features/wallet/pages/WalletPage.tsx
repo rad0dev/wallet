@@ -62,6 +62,7 @@ export function WalletPage() {
           />
         </Container>
       </section>
+      <pre>{JSON.stringify(investments)}</pre>
       <section>
         <Container>
           {!investments || !investments.length ? (

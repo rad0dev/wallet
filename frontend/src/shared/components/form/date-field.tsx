@@ -1,0 +1,100 @@
+import { useSelector } from '@tanstack/react-form'
+import { CalendarIcon } from 'lucide-react'
+import { useState } from 'react'
+
+import { useFieldContext } from '@/hooks/form-context.tsx'
+import { Calendar } from '@/shared/components/ui/calendar'
+import { Field, FieldError, FieldLabel } from '@/shared/components/ui/field'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/shared/components/ui/input-group'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/shared/components/ui/popover'
+
+function formatDate(date: Date | undefined) {
+  if (!date) {
+    return ''
+  }
+  return date.toISOString().split('T')[0]
+}
+
+function isValidDate(date: Date | undefined) {
+  if (!date) {
+    return false
+  }
+  return !isNaN(date.getTime())
+}
+
+export function DateField({ label }: { label: string }) {
+  const [open, setOpen] = useState(false)
+  const [date, setDate] = useState<Date | undefined>(new Date('2025-06-01'))
+  const [month, setMonth] = useState<Date | undefined>(date)
+  const field = useFieldContext<string>()
+  const errors = useSelector(field.store, (state) => state.meta.errors)
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
+      <InputGroup>
+        <InputGroupInput
+          id={field.name}
+          value={field.state.value}
+          onChange={(e) => {
+            const date = new Date(e.target.value)
+            field.handleChange(e.target.value)
+            if (isValidDate(date)) {
+              setDate(date)
+              setMonth(date)
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault()
+              setOpen(true)
+            }
+          }}
+        />
+        <InputGroupAddon align="inline-end">
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <InputGroupButton
+                id="date-picker"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Select date"
+              >
+                <CalendarIcon />
+                <span className="sr-only">Select date</span>
+              </InputGroupButton>
+            </PopoverTrigger>
+            <PopoverContent
+              className="w-auto overflow-hidden p-0"
+              align="end"
+              alignOffset={-8}
+              sideOffset={10}
+            >
+              <Calendar
+                mode="single"
+                selected={date}
+                month={month}
+                onMonthChange={setMonth}
+                onSelect={(date) => {
+                  setDate(date)
+                  field.handleChange(formatDate(date))
+                  setOpen(false)
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+        </InputGroupAddon>
+      </InputGroup>
+      <FieldError errors={errors} />
+    </Field>
+  )
+}

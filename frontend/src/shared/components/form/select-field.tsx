@@ -1,8 +1,7 @@
 import { useSelector } from '@tanstack/react-form'
 
 import { useFieldContext } from '@/hooks/form-context.tsx'
-import { Field, FieldError } from '@/shared/components/ui/field'
-import { Label } from '@/shared/components/ui/label'
+import { Field, FieldError, FieldLabel } from '@/shared/components/ui/field'
 import {
   Select,
   SelectContent,
@@ -26,7 +25,7 @@ export function SelectField({
 
   return (
     <Field>
-      <Label htmlFor={field.name}>{label}</Label>
+      <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
       <Select
         value={field.state.value}
         onValueChange={(value) => field.handleChange(value)}
