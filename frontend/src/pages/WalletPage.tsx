@@ -8,6 +8,7 @@ import { useState } from 'react'
 
 import { CreateInvestmentDialog } from '@/features/investment/components/CreateInvestmentDialog/CreateInvestmentDialog'
 import { InvestmentsList } from '@/features/investment/components/InvestmentsList'
+import { SummaryCards } from '@/features/wallet/components/SummaryCards'
 import { Button } from '@/shared/components/ui/button'
 import { Container } from '@/shared/components/ui/container'
 import {
@@ -62,7 +63,6 @@ export function WalletPage() {
           />
         </Container>
       </section>
-      <pre>{JSON.stringify(investments)}</pre>
       <section>
         <Container>
           {!investments || !investments.length ? (
@@ -87,7 +87,10 @@ export function WalletPage() {
               </EmptyContent>
             </Empty>
           ) : (
-            <InvestmentsList investments={investments} />
+            <>
+              <SummaryCards />
+              <InvestmentsList investments={investments} />
+            </>
           )}
         </Container>
       </section>

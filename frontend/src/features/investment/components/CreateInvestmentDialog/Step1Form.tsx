@@ -1,3 +1,8 @@
+import { INVESTMENT_TYPE_OPTIONS } from '@/features/investment/constants/investment.constants'
+import {
+  createInvestmentFormOptions,
+  InvestmentGeneralFormSchema,
+} from '@/features/investment/forms/create-investment.form'
 import { withForm } from '@/hooks/form'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -7,10 +12,6 @@ import {
   DialogTitle,
 } from '@/shared/components/ui/dialog'
 import { FieldGroup } from '@/shared/components/ui/field'
-
-import { createInvestmentFormOptions } from '../../forms/create-investment-form.options'
-import { InvestmentGeneralFormSchema } from '../../schemas/create-investment-form.schema'
-import { INVESTMENT_TYPE_OPTIONS } from '../constants/investment.constants'
 
 export const Step1Form = withForm({
   ...createInvestmentFormOptions,

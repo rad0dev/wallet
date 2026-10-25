@@ -1,0 +1,9 @@
+{
+  "name": "wallet",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "backend",
+    "frontend"
+  ]
+}

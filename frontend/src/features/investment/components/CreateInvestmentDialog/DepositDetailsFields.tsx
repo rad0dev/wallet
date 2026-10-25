@@ -1,12 +1,11 @@
+import { DEPOSIT_PERIOD_TYPE_OPTIONS } from '@/features/investment/constants/investment.constants'
+import { createInvestmentFormOptions } from '@/features/investment/forms/create-investment.form'
 import { withForm } from '@/hooks/form'
 import { FieldGroup } from '@/shared/components/ui/field'
 import {
   InputGroupAddon,
   InputGroupText,
 } from '@/shared/components/ui/input-group'
-
-import { createInvestmentFormOptions } from '../../forms/create-investment-form.options'
-import { DEPOSIT_PERIOD_TYPE_OPTIONS } from '../constants/investment.constants'
 
 export const DepositDetailsFields = withForm({
   ...createInvestmentFormOptions,

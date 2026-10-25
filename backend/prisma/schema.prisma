@@ -66,17 +66,50 @@ enum DepositPeriodType {
 model Deposit {
   investmentId       String            @id
   investment         Investment        @relation(fields: [investmentId], references: [id], onDelete: Cascade)
-  amount             Decimal
-  annualInterestRate Decimal
+  amount             Decimal           @db.Decimal(14, 2)
+  annualInterestRate Decimal           @db.Decimal(5, 2)
   period             Int
   periodType         DepositPeriodType @default(MONTHS)
   startDate          DateTime          @db.Date
 }
 
+enum SavingsAccountCapitalizationFreq {
+  DAILY
+  MONTHLY
+}
+
 model SavingsAccount {
-  investmentId       String     @id
-  investment         Investment @relation(fields: [investmentId], references: [id], onDelete: Cascade)
-  amount             Decimal
-  annualInterestRate Decimal
-  startDate          DateTime   @db.Date
+  investmentId      String                           @id
+  investment        Investment                       @relation(fields: [investmentId], references: [id], onDelete: Cascade)
+  capitalization    SavingsAccountCapitalizationFreq @default(MONTHLY)
+  capitalizationDay Int?
+  startDate         DateTime                         @db.Date
+  transactions      SavingsAccountTransaction[]
+  rates             SavingsAccountRate[]
+}
+
+enum SavingsAccountTransactionType {
+  CONTRIBUTION
+  WITHDRAWAL
+}
+
+model SavingsAccountTransaction {
+  id             String                        @id @default(uuid())
+  investmentId   String
+  savingsAccount SavingsAccount                @relation(fields: [investmentId], references: [investmentId], onDelete: Cascade)
+  type           SavingsAccountTransactionType
+  amount         Decimal                       @db.Decimal(14, 2)
+  date           DateTime                      @db.Date
+
+  @@index([investmentId, date])
+}
+
+model SavingsAccountRate {
+  id                 String         @id @default(uuid())
+  investmentId       String
+  savingsAccount     SavingsAccount @relation(fields: [investmentId], references: [investmentId], onDelete: Cascade)
+  annualInterestRate Decimal        @db.Decimal(5, 2)
+  validFrom          DateTime       @db.Date
+
+  @@unique([investmentId, validFrom])
 }

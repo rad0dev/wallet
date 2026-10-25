@@ -1,0 +1,130 @@
+import { z } from 'zod'
+import {
+  AmountCodec,
+  CalendarDateCodec,
+  InterestRateCodec,
+  TimestampCodec,
+} from './codecs'
+
+export const InvestmentTypeSchema = z.enum(['DEPOSIT', 'SAVINGS_ACCOUNT'])
+export type InvestmentType = z.output<typeof InvestmentTypeSchema>
+
+export const InvestmentNameSchema = z
+  .string()
+  .trim()
+  .min(3, 'Must be at least 3 characters')
+
+export const DepositPeriodTypeSchema = z.enum(['DAYS', 'MONTHS', 'YEARS'])
+export type DepositPeriodType = z.output<typeof DepositPeriodTypeSchema>
+
+export const SavingsAccountCapitalizationSchema = z.enum(['DAILY', 'MONTHLY'])
+export type SavingsAccountCapitalization = z.output<
+  typeof SavingsAccountCapitalizationSchema
+>
+
+export const SavingsAccountTransactionTypeSchema = z.enum([
+  'CONTRIBUTION',
+  'WITHDRAWAL',
+])
+export type SavingsAccountTransactionType = z.output<
+  typeof SavingsAccountTransactionTypeSchema
+>
+
+export const DepositDetailsSchema = z.object({
+  amount: AmountCodec,
+  annualInterestRate: InterestRateCodec,
+  period: z
+    .number('Must be a number')
+    .int('Must be a whole number')
+    .positive('Must be greater than 0'),
+  periodType: DepositPeriodTypeSchema,
+  startDate: CalendarDateCodec,
+})
+
+export const CreateDepositDetailsSchema = DepositDetailsSchema
+
+const SavingsAccountCapitalizationDaySchema = z
+  .number('Must specify the day of the month')
+  .int('Must specify the day of the month')
+  .min(1, 'Must specify the day of the month')
+  .max(31, 'Must specify the day of the month')
+  .nullable()
+
+const SavingsAccountRateSchema = z.object({
+  annualInterestRate: InterestRateCodec,
+  validFrom: CalendarDateCodec,
+})
+
+const SavingsAccountRatesSchema = z
+  .array(SavingsAccountRateSchema)
+  .min(1, 'Must have at least one rate')
+  .superRefine(
+    (rates, ctx) => {
+      rates.forEach((rate, i) => {
+        if (i && rate.validFrom.getTime() <= rates[i - 1].validFrom.getTime()) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Dates must be chronological',
+            path: [i, 'validFrom'],
+          })
+        }
+      })
+    },
+    { when: (payload) => payload.issues.length === 0 }
+  )
+
+const SavingsAccountTransactionSchema = z.object({
+  type: SavingsAccountTransactionTypeSchema,
+  amount: AmountCodec,
+  date: CalendarDateCodec,
+})
+
+export const SavingsAccountDetailsSchema = z.object({
+  capitalization: SavingsAccountCapitalizationSchema,
+  capitalizationDay: SavingsAccountCapitalizationDaySchema,
+  startDate: CalendarDateCodec,
+  rates: SavingsAccountRatesSchema,
+  transactions: z.array(SavingsAccountTransactionSchema),
+})
+
+export const CreateSavingsAccountDetailsSchema =
+  SavingsAccountDetailsSchema.extend({
+    capitalizationDay: SavingsAccountCapitalizationDaySchema.default(null),
+    transactions: z.array(SavingsAccountTransactionSchema).default([]),
+  })
+
+export const CreateInvestmentSchema = z.discriminatedUnion('type', [
+  z.object({
+    name: InvestmentNameSchema,
+    type: z.literal(InvestmentTypeSchema.enum.DEPOSIT),
+    details: CreateDepositDetailsSchema,
+  }),
+  z.object({
+    name: InvestmentNameSchema,
+    type: z.literal(InvestmentTypeSchema.enum.SAVINGS_ACCOUNT),
+    details: CreateSavingsAccountDetailsSchema,
+  }),
+])
+export type CreateInvestmentDto = z.input<typeof CreateInvestmentSchema>
+export type CreateInvestment = z.output<typeof CreateInvestmentSchema>
+
+const InvestmentBaseShape = {
+  id: z.string(),
+  name: z.string(),
+  createdAt: TimestampCodec,
+}
+
+export const InvestmentSchema = z.discriminatedUnion('type', [
+  z.object({
+    ...InvestmentBaseShape,
+    type: z.literal(InvestmentTypeSchema.enum.DEPOSIT),
+    details: DepositDetailsSchema,
+  }),
+  z.object({
+    ...InvestmentBaseShape,
+    type: z.literal(InvestmentTypeSchema.enum.SAVINGS_ACCOUNT),
+    details: SavingsAccountDetailsSchema,
+  }),
+])
+export type InvestmentDto = z.input<typeof InvestmentSchema>
+export type Investment = z.output<typeof InvestmentSchema>

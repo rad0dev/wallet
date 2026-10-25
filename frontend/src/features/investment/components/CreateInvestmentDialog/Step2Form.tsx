@@ -1,7 +1,12 @@
-import type { InvestmentType } from '@/features/investment/schemas/investment.schema'
+import type { InvestmentType } from '@wallet/contracts/investment'
 
 import { useSelector } from '@tanstack/react-form'
 
+import { INVESTMENT_TYPE_LABELS } from '@/features/investment/constants/investment.constants'
+import {
+  createInvestmentFormOptions,
+  getDetailsIssues,
+} from '@/features/investment/forms/create-investment.form'
 import { withForm } from '@/hooks/form'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -13,9 +18,6 @@ import { FieldGroup } from '@/shared/components/ui/field'
 
 import { DepositDetailsFields } from './DepositDetailsFields'
 import { SavingsAccountDetailsFields } from './SavingsAccountDetailsFields'
-import { createInvestmentFormOptions } from '../../forms/create-investment-form.options'
-import { getDetailsIssues } from '../../schemas/create-investment-form.schema'
-import { INVESTMENT_TYPE_LABELS } from '../constants/investment.constants'
 
 const DETAILS_FIELDS = {
   DEPOSIT: DepositDetailsFields,
@@ -38,6 +40,7 @@ export const Step2Form = withForm({
         validators={{
           onDynamic: ({ value }) => {
             const issues = getDetailsIssues(type, value)
+            console.log(issues)
             if (!issues.length) return undefined
 
             return {

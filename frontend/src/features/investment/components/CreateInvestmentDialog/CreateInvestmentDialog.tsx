@@ -1,17 +1,19 @@
-import type { Wallet } from '@/features/wallet/schemas/wallet.schema'
+import type { Wallet } from '@wallet/contracts/wallet'
 
 import { revalidateLogic } from '@tanstack/react-form'
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import {
+  createInvestmentFormOptions,
+  CreateInvestmentFormSchema,
+} from '@/features/investment/forms/create-investment.form'
 import { createInvestment } from '@/features/investment/lib/api'
 import { useAppForm } from '@/hooks/form.tsx'
 import { Dialog, DialogContent } from '@/shared/components/ui/dialog'
 
 import { Step1Form } from './Step1Form'
 import { Step2Form } from './Step2Form'
-import { createInvestmentFormOptions } from '../../forms/create-investment-form.options'
-import { CreateInvestmentFormSchema } from '../../schemas/create-investment-form.schema'
 
 export function CreateInvestmentDialog({
   open,
@@ -47,7 +49,12 @@ export function CreateInvestmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        className="sm:max-w-md"
+        onInteractOutside={(e) => {
+          e.preventDefault()
+        }}
+      >
         <>
           {step === 1 && (
             <Step1Form form={form} step={step} setStep={setStep} />

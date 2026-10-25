@@ -1,11 +1,9 @@
-import type { Investment } from '@/features/investment/schemas/investment.schema'
+import type { Investment } from '@wallet/contracts/investment'
 
 import { ChevronRight as ChevronRightIcon } from 'lucide-react'
 
+import { INVESTMENT_TYPE_LABELS } from '@/features/investment/constants/investment.constants'
 import { Card } from '@/shared/components/ui/card'
-import { formatMoney } from '@/shared/lib/format'
-
-import { INVESTMENT_TYPE_LABELS } from './constants/investment.constants'
 
 export function InvestmentsList({
   investments,
@@ -25,7 +23,7 @@ export function InvestmentsList({
           <div className="flex items-center gap-4 shrink-0">
             <div className="text-right">
               <p className="font-medium">
-                {formatMoney(investment.details.amount)}
+                {/*formatMoney(investment.details.amount)*/}
               </p>
             </div>
             <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />

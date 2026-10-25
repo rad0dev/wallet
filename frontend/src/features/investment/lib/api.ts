@@ -1,11 +1,15 @@
 import type {
-  CreateInvestmentDto,
+  CreateInvestment,
   Investment,
   InvestmentDto,
-} from '@/features/investment/schemas/investment.schema'
-import type { Wallet } from '@/features/wallet/schemas/wallet.schema'
+} from '@wallet/contracts/investment'
+import type { Wallet } from '@wallet/contracts/wallet'
 
-import { InvestmentSchema } from '@/features/investment/schemas/investment.schema'
+import {
+  CreateInvestmentSchema,
+  InvestmentSchema,
+} from '@wallet/contracts/investment'
+
 import { api } from '@/shared/lib/axios'
 
 export async function fetchInvestments(walletId: Wallet['id']) {
@@ -13,25 +17,25 @@ export async function fetchInvestments(walletId: Wallet['id']) {
     `/wallets/${walletId}/investments`
   )
 
-  return InvestmentSchema.array().parse(data)
+  return InvestmentSchema.array().decode(data)
 }
 
 export async function fetchInvestment(id: Investment['id']) {
   const { data } = await api.get<InvestmentDto>(`/investments/${id}`)
 
-  return InvestmentSchema.parse(data)
+  return InvestmentSchema.decode(data)
 }
 
 export async function createInvestment(
   walletId: Wallet['id'],
-  investment: CreateInvestmentDto
+  investment: CreateInvestment
 ) {
   const { data } = await api.post<{ data: InvestmentDto }>(
     `/wallets/${walletId}/investments`,
-    investment
+    CreateInvestmentSchema.encode(investment)
   )
 
-  return InvestmentSchema.parse(data.data)
+  return InvestmentSchema.decode(data.data)
 }
 
 export function deleteInvestment(id: Investment['id']) {

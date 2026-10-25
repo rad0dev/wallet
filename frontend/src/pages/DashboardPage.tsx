@@ -1,7 +1,6 @@
-import type { Wallet } from '@/features/wallet/schemas/wallet.schema'
-import type { SubmitEvent } from 'react'
+import type { Wallet } from '@wallet/contracts/wallet'
 
-import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import {
   MoreHorizontal as MoreHorizontalIcon,
   Plus as PlusIcon,
@@ -10,7 +9,8 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
-import { createWallet, deleteWallet } from '@/features/wallet/lib/api'
+import { CreateWalletDialog } from '@/features/wallet/components/CreateWalletDialog'
+import { DeleteWalletDialog } from '@/features/wallet/components/DeleteWalletDialog'
 import { Button } from '@/shared/components/ui/button'
 import {
   Card,
@@ -19,15 +19,6 @@ import {
   CardTitle,
 } from '@/shared/components/ui/card'
 import { Container } from '@/shared/components/ui/container'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,57 +34,19 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/shared/components/ui/empty'
-import { Field, FieldGroup } from '@/shared/components/ui/field'
-import { Input } from '@/shared/components/ui/input'
-import { Label } from '@/shared/components/ui/label'
 import { PageHeader } from '@/shared/components/ui/page-header'
 
 const routeApi = getRouteApi('/_auth/dashboard')
 
 export function DashboardPage() {
   const wallets = routeApi.useLoaderData()
-  const router = useRouter()
   const [selectedWallet, setSelectedWallet] = useState<Wallet | null>(null)
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
 
-  async function handleNewWalletSubmit(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const form = e.currentTarget
-    const name = (form.elements.namedItem('name') as HTMLInputElement).value
-
-    if (!name || !name.trim()) {
-      console.log('Wallet name not provided')
-      return
-    }
-
-    try {
-      await createWallet(name)
-      setIsAddDialogOpen(false)
-      router.invalidate()
-    } catch (err) {
-      console.log(err)
-    }
-  }
-
   function handleDeleteWallet(wallet: Wallet) {
     setSelectedWallet(wallet)
     setIsDeleteDialogOpen(true)
-  }
-
-  async function handleDeleteWalletSubmit() {
-    if (!selectedWallet) {
-      console.log('An error occured')
-      return
-    }
-
-    try {
-      await deleteWallet(selectedWallet.id)
-      setIsDeleteDialogOpen(false)
-      router.invalidate()
-    } catch (err) {
-      console.log(err)
-    }
   }
 
   return (
@@ -193,48 +146,15 @@ export function DashboardPage() {
           )}
         </Container>
       </section>
-      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <form onSubmit={handleNewWalletSubmit} className="contents">
-            <DialogHeader>
-              <DialogTitle>Create Wallet</DialogTitle>
-              <DialogDescription>
-                Give your wallet a name to help you organize your savings.
-              </DialogDescription>
-            </DialogHeader>
-            <FieldGroup>
-              <Field>
-                <Label htmlFor="name">Wallet Name</Label>
-                <Input id="name" />
-              </Field>
-            </FieldGroup>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline">Cancel</Button>
-              </DialogClose>
-              <Button type="submit">Create</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Delete Wallet</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete wallet?
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
-            </DialogClose>
-            <Button variant="destructive" onClick={handleDeleteWalletSubmit}>
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CreateWalletDialog
+        open={isAddDialogOpen}
+        openChange={setIsAddDialogOpen}
+      />
+      <DeleteWalletDialog
+        wallet={selectedWallet}
+        open={isDeleteDialogOpen}
+        openChange={setIsDeleteDialogOpen}
+      />
     </>
   )
 }

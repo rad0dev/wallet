@@ -1,4 +1,4 @@
-import type { HTMLInputTypeAttribute, ReactNode } from 'react'
+import type { ComponentPropsWithoutRef } from 'react'
 
 import { useSelector } from '@tanstack/react-form'
 
@@ -10,11 +10,14 @@ export function InputField({
   label,
   type,
   children,
+  disabled,
+  readOnly,
 }: {
   label: string
-  type?: HTMLInputTypeAttribute
-  children?: ReactNode
-}) {
+} & Pick<
+  ComponentPropsWithoutRef<'input'>,
+  'disabled' | 'readOnly' | 'children' | 'type'
+>) {
   const field = useFieldContext<string>()
   const errors = useSelector(field.store, (state) => state.meta.errors)
 
@@ -25,10 +28,14 @@ export function InputField({
         <InputGroupInput
           id={field.name}
           value={field.state.value}
-          onChange={(e) => field.handleChange(e.target.value)}
+          onChange={(e) => {
+            field.handleChange(e.target.value)
+          }}
           onBlur={field.handleBlur}
           type={type}
           aria-invalid={errors && errors.length > 0 ? true : undefined}
+          disabled={disabled}
+          readOnly={readOnly}
         />
         {children}
       </InputGroup>

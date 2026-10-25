@@ -29,6 +29,17 @@ export default defineConfig([
       'prettier/prettier': 'error',
       'arrow-body-style': 'off',
       'prefer-arrow-callback': 'off',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)\\.\\.(/|$)',
+              message: 'Use the @/ alias instead of a parent-relative path',
+            },
+          ],
+        },
+      ],
       'sort-imports': [
         'error',
         {

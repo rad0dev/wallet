@@ -17,6 +17,7 @@
     "@tanstack/react-form-devtools": "^0.2.34",
     "@tanstack/react-router": "^1.170.40",
     "@tanstack/react-router-devtools": "^1.167.2",
+    "@wallet/contracts": "*",
     "axios": "^1.20.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

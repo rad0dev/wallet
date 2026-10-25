@@ -1,4 +1,5 @@
 import { useSelector } from '@tanstack/react-form'
+import { format } from 'date-fns'
 import { CalendarIcon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -21,7 +22,7 @@ function formatDate(date: Date | undefined) {
   if (!date) {
     return ''
   }
-  return date.toISOString().split('T')[0]
+  return format(date, 'yyyy-MM-dd')
 }
 
 function isValidDate(date: Date | undefined) {
@@ -31,7 +32,13 @@ function isValidDate(date: Date | undefined) {
   return !isNaN(date.getTime())
 }
 
-export function DateField({ label }: { label: string }) {
+export function DateField({
+  label,
+  onValueChange,
+}: {
+  label: string
+  onValueChange?: (value: string) => void
+}) {
   const [open, setOpen] = useState(false)
   const [date, setDate] = useState<Date | undefined>(new Date('2025-06-01'))
   const [month, setMonth] = useState<Date | undefined>(date)
@@ -52,6 +59,9 @@ export function DateField({ label }: { label: string }) {
               setDate(date)
               setMonth(date)
             }
+            if (onValueChange) {
+              onValueChange(e.target.value)
+            }
           }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') {
@@ -59,6 +69,7 @@ export function DateField({ label }: { label: string }) {
               setOpen(true)
             }
           }}
+          aria-invalid={errors && errors.length > 0 ? true : undefined}
         />
         <InputGroupAddon align="inline-end">
           <Popover open={open} onOpenChange={setOpen}>
@@ -86,8 +97,12 @@ export function DateField({ label }: { label: string }) {
                 onMonthChange={setMonth}
                 onSelect={(date) => {
                   setDate(date)
-                  field.handleChange(formatDate(date))
+                  const formattedDate = formatDate(date)
+                  field.handleChange(formattedDate)
                   setOpen(false)
+                  if (onValueChange) {
+                    onValueChange(formattedDate)
+                  }
                 }}
               />
             </PopoverContent>
