@@ -62,7 +62,7 @@ export function DashboardPage() {
                   : `${wallets.length} wallets`
                 : 'No wallets') + ' · X PLN total'
             }
-            button={
+            children={
               <Button
                 onClick={() => {
                   setIsAddDialogOpen(true)

@@ -48,7 +48,7 @@ export function WalletPage() {
           <PageHeader
             heading={wallet.name}
             description="3 investments · X PLN total"
-            button={
+            children={
               <Button
                 className="gap-2"
                 size="lg"

@@ -88,9 +88,10 @@ export const SavingsAccountDetailsSchema = z.object({
 })
 
 export const CreateSavingsAccountDetailsSchema =
-  SavingsAccountDetailsSchema.extend({
+  SavingsAccountDetailsSchema.omit({
+    transactions: true,
+  }).extend({
     capitalizationDay: SavingsAccountCapitalizationDaySchema.default(null),
-    transactions: z.array(SavingsAccountTransactionSchema).default([]),
   })
 
 export const CreateInvestmentSchema = z.discriminatedUnion('type', [
@@ -110,6 +111,7 @@ export type CreateInvestment = z.output<typeof CreateInvestmentSchema>
 
 const InvestmentBaseShape = {
   id: z.string(),
+  walletId: z.string(),
   name: z.string(),
   createdAt: TimestampCodec,
 }
@@ -128,3 +130,24 @@ export const InvestmentSchema = z.discriminatedUnion('type', [
 ])
 export type InvestmentDto = z.input<typeof InvestmentSchema>
 export type Investment = z.output<typeof InvestmentSchema>
+
+export const CreateSavingsAccountTransactionSchema = z.object({
+  type: SavingsAccountTransactionTypeSchema,
+  amount: AmountCodec,
+  date: CalendarDateCodec,
+})
+
+export const CreateInvestmentTransactionSchema =
+  CreateSavingsAccountTransactionSchema
+export type CreateInvestmentTransactionDto = z.input<
+  typeof CreateInvestmentTransactionSchema
+>
+export type CreateInvestmentTransaction = z.output<
+  typeof CreateInvestmentTransactionSchema
+>
+
+export const InvestmentTransactionSchema = CreateInvestmentTransactionSchema
+export type InvestmentTransactionDto = z.input<
+  typeof InvestmentTransactionSchema
+>
+export type InvestmentTransaction = z.output<typeof InvestmentTransactionSchema>

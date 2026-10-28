@@ -78,7 +78,7 @@ export const Step2Form = withForm({
                 Back
               </Button>
               <form.AppForm>
-                <form.SubmitButton label="Submit" />
+                <form.SubmitButton label="Create" />
               </form.AppForm>
             </DialogFooter>
           </form>

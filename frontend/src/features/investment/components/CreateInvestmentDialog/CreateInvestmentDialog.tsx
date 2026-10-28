@@ -33,7 +33,7 @@ export function CreateInvestmentDialog({
       onDynamic: CreateInvestmentFormSchema,
     },
     onSubmit: async ({ value }) => {
-      await createInvestment(walletId, CreateInvestmentFormSchema.parse(value))
+      await createInvestment(CreateInvestmentFormSchema.parse(value), walletId)
       handleOpenChange(false)
       await router.invalidate()
     },
@@ -49,12 +49,7 @@ export function CreateInvestmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent
-        className="sm:max-w-md"
-        onInteractOutside={(e) => {
-          e.preventDefault()
-        }}
-      >
+      <DialogContent className="sm:max-w-md">
         <>
           {step === 1 && (
             <Step1Form form={form} step={step} setStep={setStep} />

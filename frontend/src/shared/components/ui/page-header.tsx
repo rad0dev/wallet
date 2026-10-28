@@ -1,11 +1,11 @@
 export function PageHeader({
   heading,
   description,
-  button,
+  children,
 }: {
   heading?: string
   description?: string
-  button?: React.ReactNode
+  children?: React.ReactNode
 }) {
   return (
     <div className="flex items-center justify-between">
@@ -17,7 +17,7 @@ export function PageHeader({
           <p className="text-muted-foreground mt-1">{description}</p>
         )}
       </div>
-      {button}
+      {children}
     </div>
   )
 }

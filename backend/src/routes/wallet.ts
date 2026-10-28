@@ -28,7 +28,7 @@ router.get('/:id', isAuthenticated, async (req, res) => {
   try {
     const id = req.params.id
     const userId = res.locals.userId
-    const wallet = await findWalletById(userId, `${id}`)
+    const wallet = await findWalletById(`${id}`, userId)
 
     if (!wallet) {
       return res.status(404).json({ error: 'Wallet not found' })
@@ -67,7 +67,7 @@ router.delete('/:id', isAuthenticated, async (req, res) => {
   try {
     const id = req.params.id
     const userId = res.locals.userId
-    const deleted = await deleteWallet(userId, `${id}`)
+    const deleted = await deleteWallet(`${id}`, userId)
 
     if (!deleted) {
       return res.status(404).json({ error: 'Wallet not found' })

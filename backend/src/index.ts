@@ -9,6 +9,7 @@ import {
   router as investmentRouter,
   walletInvestmentsRouter,
 } from './routes/investment'
+import listEndpoints from 'express-list-endpoints'
 
 const app = express()
 
@@ -26,6 +27,7 @@ app.use('/wallets', walletRouter)
 app.use('/wallets/:walletId/investments', walletInvestmentsRouter)
 app.use('/investments', investmentRouter)
 
+console.table(listEndpoints(app))
 app.listen(env.PORT, () => {
   console.log(`Server listening on port ${env.PORT}`)
 })

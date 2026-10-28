@@ -19,8 +19,8 @@ export async function findWalletsByUserId(userId: string): Promise<Wallet[]> {
 }
 
 export async function findWalletById(
-  userId: string,
-  id: string
+  id: string,
+  userId: string
 ): Promise<Wallet | null> {
   const row = await prisma.wallet.findUnique({
     where: { id, userId },
@@ -38,8 +38,8 @@ export async function createWallet(wallet: NewWallet): Promise<Wallet> {
 }
 
 export async function deleteWallet(
-  userId: string,
-  id: string
+  id: string,
+  userId: string
 ): Promise<boolean> {
   const { count } = await prisma.wallet.deleteMany({
     where: { id, userId },

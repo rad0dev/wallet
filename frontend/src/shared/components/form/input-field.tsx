@@ -13,7 +13,7 @@ export function InputField({
   disabled,
   readOnly,
 }: {
-  label: string
+  label?: string
 } & Pick<
   ComponentPropsWithoutRef<'input'>,
   'disabled' | 'readOnly' | 'children' | 'type'
@@ -23,7 +23,7 @@ export function InputField({
 
   return (
     <Field>
-      <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
+      {label && <FieldLabel htmlFor={field.name}>{label}</FieldLabel>}
       <InputGroup>
         <InputGroupInput
           id={field.name}

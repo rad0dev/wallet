@@ -1,6 +1,11 @@
 import { Decimal } from 'decimal.js'
 import type { Prisma } from '../generated/prisma/client'
-import type { Investment, NewInvestment } from '../domain/investment'
+import type {
+  SavingsAccount,
+  Investment,
+  NewInvestment,
+  NewSavingsAccountTransaction,
+} from '../domain/investment'
 import { prisma } from '../lib/prisma'
 
 const INVESTMENT_INCLUDE = {
@@ -74,9 +79,9 @@ function toDomain(row: InvestmentRow): Investment {
   }
 }
 
-function toCreateData(
-  userId: string,
-  investment: NewInvestment
+function toCreateInvestment(
+  investment: NewInvestment,
+  userId: string
 ): Prisma.InvestmentCreateInput {
   const base = {
     name: investment.name,
@@ -88,7 +93,7 @@ function toCreateData(
     case 'DEPOSIT':
       return { ...base, deposit: { create: investment.details } }
     case 'SAVINGS_ACCOUNT': {
-      const { rates, transactions, ...account } = investment.details
+      const { rates, ...account } = investment.details
 
       return {
         ...base,
@@ -96,7 +101,6 @@ function toCreateData(
           create: {
             ...account,
             rates: { create: rates },
-            transactions: { create: transactions },
           },
         },
       }
@@ -105,8 +109,8 @@ function toCreateData(
 }
 
 export async function findInvestmentsByWalletId(
-  userId: string,
-  walletId: string
+  walletId: string,
+  userId: string
 ): Promise<Investment[]> {
   const rows = await prisma.investment.findMany({
     where: { wallet: { id: walletId, userId } },
@@ -117,11 +121,12 @@ export async function findInvestmentsByWalletId(
 }
 
 export async function findInvestmentById(
-  userId: string,
-  id: string
+  id: string,
+  walletId: string,
+  userId: string
 ): Promise<Investment | null> {
   const row = await prisma.investment.findUnique({
-    where: { id, wallet: { userId } },
+    where: { id, wallet: { id: walletId, userId } },
     include: INVESTMENT_INCLUDE,
   })
 
@@ -129,11 +134,11 @@ export async function findInvestmentById(
 }
 
 export async function createInvestment(
-  userId: string,
-  investment: NewInvestment
+  investment: NewInvestment,
+  userId: string
 ): Promise<Investment> {
   const row = await prisma.investment.create({
-    data: toCreateData(userId, investment),
+    data: toCreateInvestment(investment, userId),
     include: INVESTMENT_INCLUDE,
   })
 
@@ -141,12 +146,59 @@ export async function createInvestment(
 }
 
 export async function deleteInvestment(
-  userId: string,
-  id: string
+  id: string,
+  walletId: string,
+  userId: string
 ): Promise<boolean> {
   const { count } = await prisma.investment.deleteMany({
-    where: { id, wallet: { userId } },
+    where: { id, wallet: { id: walletId, userId } },
   })
 
   return count > 0
+}
+
+function toCreateSavingsAccountTransaction(
+  transaction: NewSavingsAccountTransaction,
+  walletId: string,
+  userId: string
+): Prisma.SavingsAccountTransactionCreateInput {
+  return {
+    type: transaction.type,
+    amount: transaction.amount,
+    date: transaction.date,
+    savingsAccount: {
+      connect: {
+        investmentId: transaction.investmentId,
+        investment: { wallet: { id: walletId, userId } },
+      },
+    },
+  }
+}
+
+export async function createSavingsAccountTransaction(
+  transaction: NewSavingsAccountTransaction,
+  walletId: string,
+  userId: string
+): Promise<Investment> {
+  const row = await prisma.$transaction(async (tx) => {
+    await tx.savingsAccountTransaction.create({
+      data: toCreateSavingsAccountTransaction(transaction, walletId, userId),
+    })
+
+    const row = await tx.investment.findUnique({
+      where: {
+        id: transaction.investmentId,
+        wallet: { id: walletId, userId },
+      },
+      include: INVESTMENT_INCLUDE,
+    })
+
+    if (!row) {
+      throw new Error(`Investment ${transaction.investmentId} not found`)
+    }
+
+    return row
+  })
+
+  return toDomain(row)
 }
