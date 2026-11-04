@@ -4,9 +4,9 @@ import { useSelector } from '@tanstack/react-form'
 
 import { INVESTMENT_TYPE_LABELS } from '@/features/investment/constants/investment.constants'
 import {
-  createInvestmentFormOptions,
   getDetailsIssues,
-} from '@/features/investment/forms/create-investment.form'
+  investmentWizardFormOptions,
+} from '@/features/investment/forms/investment-wizard.form'
 import { withForm } from '@/hooks/form'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -25,12 +25,14 @@ const DETAILS_FIELDS = {
 } satisfies Record<InvestmentType, unknown>
 
 export const Step2Form = withForm({
-  ...createInvestmentFormOptions,
+  ...investmentWizardFormOptions,
   props: {
     step: 1,
     setStep: (() => {}) as (step: number) => void,
+    mode: 'create' as 'create' | 'edit',
+    error: null as string | null,
   },
-  render: function Render({ form, step, setStep }) {
+  render: function Render({ form, step, setStep, mode, error }) {
     const type = useSelector(form.store, (state) => state.values.general.type)
     const DetailsFields = DETAILS_FIELDS[type]
 
@@ -64,11 +66,15 @@ export const Step2Form = withForm({
             className="contents"
           >
             <DialogHeader>
-              <DialogTitle>Add {INVESTMENT_TYPE_LABELS[type]}</DialogTitle>
+              <DialogTitle>
+                {mode === 'create' ? 'Add' : 'Edit'}{' '}
+                {INVESTMENT_TYPE_LABELS[type]}
+              </DialogTitle>
             </DialogHeader>
             <FieldGroup>
               <DetailsFields form={form} />
             </FieldGroup>
+            {error && <p className="text-sm text-destructive">{error}</p>}
             <DialogFooter>
               <Button
                 type="button"
@@ -78,7 +84,9 @@ export const Step2Form = withForm({
                 Back
               </Button>
               <form.AppForm>
-                <form.SubmitButton label="Create" />
+                <form.SubmitButton
+                  label={mode === 'create' ? 'Create' : 'Save'}
+                />
               </form.AppForm>
             </DialogFooter>
           </form>

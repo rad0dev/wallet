@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios, { isAxiosError } from 'axios'
 
 interface RefreshResult {
   accessToken: string
@@ -13,6 +13,13 @@ export const api = axios.create({
 let accessToken: string | null = null
 let refreshPromise: Promise<RefreshResult> | null = null
 let onAuthFailure: (() => void) | null = null
+
+export function getApiErrorMessage(error: unknown) {
+  return (
+    (isAxiosError<{ error?: string }>(error) && error.response?.data.error) ||
+    'Something went wrong'
+  )
+}
 
 export function setAccessToken(token: string | null) {
   accessToken = token

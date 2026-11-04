@@ -1,5 +1,5 @@
 import { useSelector } from '@tanstack/react-form'
-import { format } from 'date-fns'
+import { format, parse } from 'date-fns'
 import { CalendarIcon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -39,10 +39,13 @@ export function DateField({
   label: string
   onValueChange?: (value: string) => void
 }) {
-  const [open, setOpen] = useState(false)
-  const [date, setDate] = useState<Date | undefined>(new Date('2025-06-01'))
-  const [month, setMonth] = useState<Date | undefined>(date)
   const field = useFieldContext<string>()
+  const [open, setOpen] = useState(false)
+  const [date, setDate] = useState<Date | undefined>(() => {
+    const date = parse(field.state.value, 'yyyy-MM-dd', new Date())
+    return isValidDate(date) ? date : undefined
+  })
+  const [month, setMonth] = useState<Date | undefined>(date)
   const errors = useSelector(field.store, (state) => state.meta.errors)
 
   return (
@@ -53,7 +56,7 @@ export function DateField({
           id={field.name}
           value={field.state.value}
           onChange={(e) => {
-            const date = new Date(e.target.value)
+            const date = parse(e.target.value, 'yyyy-MM-dd', new Date())
             field.handleChange(e.target.value)
             if (isValidDate(date)) {
               setDate(date)

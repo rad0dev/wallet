@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
-import { CreateInvestmentDialog } from '@/features/investment/components/CreateInvestmentDialog/CreateInvestmentDialog'
+import { CreateInvestmentDialog } from '@/features/investment/components/CreateInvestmentDialog'
 import { InvestmentsList } from '@/features/investment/components/InvestmentsList'
 import { SummaryCards } from '@/features/wallet/components/SummaryCards'
 import { Button } from '@/shared/components/ui/button'
@@ -21,6 +21,7 @@ import {
 } from '@/shared/components/ui/empty'
 import { PageHeader } from '@/shared/components/ui/page-header'
 import { PageNav } from '@/shared/components/ui/page-nav'
+import { formatMoney } from '@/shared/lib/format'
 
 const routeApi = getRouteApi('/_auth/wallet/$walletId')
 
@@ -47,7 +48,14 @@ export function WalletPage() {
         <Container>
           <PageHeader
             heading={wallet.name}
-            description="3 investments · X PLN total"
+            description={
+              (investments.length
+                ? investments.length === 1
+                  ? '1 investment'
+                  : `${investments.length} investments`
+                : 'No investments') +
+              ` · ${formatMoney(wallet.summary.balance)} total`
+            }
             children={
               <Button
                 className="gap-2"
@@ -88,7 +96,25 @@ export function WalletPage() {
             </Empty>
           ) : (
             <>
-              <SummaryCards />
+              <SummaryCards
+                items={[
+                  {
+                    description: 'Total Invested',
+                    value: formatMoney(wallet.summary.invested),
+                  },
+                  {
+                    description: 'Total Interest',
+                    value: formatMoney(wallet.summary.interest),
+                  },
+                  {
+                    description: 'Avg. Interest Rate',
+                    value:
+                      wallet.summary.interestRate
+                        .toDecimalPlaces(2)
+                        .toString() + '%',
+                  },
+                ]}
+              />
               <InvestmentsList investments={investments} />
             </>
           )}

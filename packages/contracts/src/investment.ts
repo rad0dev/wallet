@@ -110,6 +110,10 @@ export const CreateInvestmentSchema = z.discriminatedUnion('type', [
 export type CreateInvestmentDto = z.input<typeof CreateInvestmentSchema>
 export type CreateInvestment = z.output<typeof CreateInvestmentSchema>
 
+export const UpdateInvestmentSchema = CreateInvestmentSchema
+export type UpdateInvestmentDto = z.input<typeof UpdateInvestmentSchema>
+export type UpdateInvestment = z.output<typeof UpdateInvestmentSchema>
+
 const InvestmentBaseShape = {
   id: z.string(),
   walletId: z.string(),
@@ -117,6 +121,9 @@ const InvestmentBaseShape = {
   createdAt: TimestampCodec,
   summary: z.object({
     invested: DecimalCodec,
+    interest: DecimalCodec,
+    balance: DecimalCodec,
+    interestRate: DecimalCodec,
   }),
 }
 

@@ -1,20 +1,21 @@
-import type { InvestmentTransactionFormValues } from '@/features/investment/forms/create-investment-transaction.form'
-
 import { getRouteApi, Link } from '@tanstack/react-router'
 import {
-  ArrowDownToLine as ArrowDownToLineIcon,
   ArrowLeft as ArrowLeftIcon,
-  ArrowUpFromLineIcon,
+  Pencil as PencilIcon,
+  Trash2 as TrashIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 
-import { CreateInvestmentTransactionDialog } from '@/features/investment/components/CreateInvestmentTransactionDialog'
+import { DeleteInvestmentDialog } from '@/features/investment/components/DeleteInvestmentDialog'
+import { EditInvestmentDialog } from '@/features/investment/components/EditInvestmentDialog'
+import { InvestmentDetailsPanel } from '@/features/investment/components/InvestmentDetailsPanel'
+import { InvestmentTransactionsPanel } from '@/features/investment/components/InvestmentTransactionsPanel'
 import { INVESTMENT_TYPE_LABELS } from '@/features/investment/constants/investment.constants'
 import { Button } from '@/shared/components/ui/button'
-import { Card } from '@/shared/components/ui/card'
 import { Container } from '@/shared/components/ui/container'
 import { PageHeader } from '@/shared/components/ui/page-header'
 import { PageNav } from '@/shared/components/ui/page-nav'
+import { formatMoney } from '@/shared/lib/format'
 
 const routeApi = getRouteApi(
   '/_auth/wallet/$walletId_/investment/$investmentId'
@@ -22,19 +23,8 @@ const routeApi = getRouteApi(
 
 export function InvestmentPage() {
   const { wallet, investment } = routeApi.useLoaderData()
-  const [
-    isCreateInvestmentTransactionDialogOpen,
-    setIsCreateInvestmentTransactionDialogOpen,
-  ] = useState(false)
-  const [transactionType, setTransactionType] =
-    useState<InvestmentTransactionFormValues['type']>('CONTRIBUTION')
-
-  function handleCreateInvestmentTransaction(
-    type: InvestmentTransactionFormValues['type']
-  ) {
-    setTransactionType(type)
-    setIsCreateInvestmentTransactionDialogOpen(true)
-  }
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
 
   return (
     <>
@@ -57,84 +47,86 @@ export function InvestmentPage() {
           <PageHeader
             heading={investment.name}
             description={INVESTMENT_TYPE_LABELS[investment.type]}
-          />
-        </Container>
-      </section>
-      <section className="mb-6">
-        <Container>
-          <Card className="mb-6 p-5">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Available balance
-                </p>
-                <p className="text-2xl font-bold">$100</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Add money or record a withdrawal from this account.
-                </p>
-              </div>
+            children={
               <div className="flex gap-2">
                 <Button
                   className="gap-2"
+                  variant="outline"
+                  size="lg"
                   onClick={() => {
-                    handleCreateInvestmentTransaction('CONTRIBUTION')
+                    setIsEditDialogOpen(true)
                   }}
                 >
-                  <ArrowDownToLineIcon className="h-4 w-4" />
-                  Deposit money
+                  <PencilIcon className="h-4 w-4" />
+                  Edit
                 </Button>
                 <Button
+                  className="text-destructive gap-2"
                   variant="outline"
-                  className="gap-2"
+                  size="lg"
                   onClick={() => {
-                    handleCreateInvestmentTransaction('WITHDRAWAL')
+                    setIsDeleteDialogOpen(true)
                   }}
                 >
-                  <ArrowUpFromLineIcon className="h-4 w-4" />
-                  Withdraw money
+                  <TrashIcon className="h-4 w-4" />
+                  Delete
                 </Button>
               </div>
-            </div>
-          </Card>
+            }
+          />
         </Container>
       </section>
+      {investment.type === 'SAVINGS_ACCOUNT' && (
+        <section className="mb-6">
+          <Container>
+            <InvestmentTransactionsPanel investment={investment} />
+          </Container>
+        </section>
+      )}
       <section>
         <Container>
-          {/*!investments || !investments.length ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <WalletIcon />
-                </EmptyMedia>
-                <EmptyTitle>No Investments Yet</EmptyTitle>
-                <EmptyDescription>
-                  Get started by creating your first investment
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button
-                  onClick={() => {
-                    setIsAddDialogOpen(true)
-                  }}
-                >
-                  Create Investment
-                </Button>
-              </EmptyContent>
-            </Empty>
-          ) : (
-            <>
-              <SummaryCards />
-              <InvestmentsList investments={investments} />
-            </>
-          )*/}
+          <InvestmentDetailsPanel
+            details={[
+              {
+                description: 'Type',
+                value: INVESTMENT_TYPE_LABELS[investment.type],
+              },
+              {
+                description: 'Invested',
+                value: formatMoney(investment.summary.invested),
+              },
+              {
+                description: 'Interest',
+                value: formatMoney(investment.summary.interest),
+              },
+              {
+                description: 'Balance',
+                value: formatMoney(investment.summary.balance),
+              },
+              {
+                description: 'Interest Rate',
+                value: `${investment.summary.interestRate}%`,
+              },
+              {
+                description: 'Start Date',
+                value: investment.details.startDate.toLocaleDateString(
+                  'pl-PL',
+                  { timeZone: 'UTC' }
+                ),
+              },
+            ]}
+          />
         </Container>
       </section>
-      <CreateInvestmentTransactionDialog
-        open={isCreateInvestmentTransactionDialogOpen}
-        openChange={setIsCreateInvestmentTransactionDialogOpen}
-        type={transactionType}
-        investmentId={investment.id}
-        walletId={wallet.id}
+      <EditInvestmentDialog
+        investment={investment}
+        open={isEditDialogOpen}
+        openChange={setIsEditDialogOpen}
+      />
+      <DeleteInvestmentDialog
+        investment={investment}
+        open={isDeleteDialogOpen}
+        openChange={setIsDeleteDialogOpen}
       />
     </>
   )

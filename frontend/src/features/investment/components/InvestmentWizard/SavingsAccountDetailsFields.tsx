@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { SAVINGS_ACCOUNT_CAPITALIZATION_OPTIONS } from '@/features/investment/constants/investment.constants'
-import { createInvestmentFormOptions } from '@/features/investment/forms/create-investment.form'
+import { investmentWizardFormOptions } from '@/features/investment/forms/investment-wizard.form'
 import { withForm } from '@/hooks/form'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -20,9 +20,17 @@ import {
 import { Switch } from '@/shared/components/ui/switch'
 
 export const SavingsAccountDetailsFields = withForm({
-  ...createInvestmentFormOptions,
+  ...investmentWizardFormOptions,
   render: function Render({ form }) {
-    const [advancedSettings, setAdvancedSettings] = useState(false)
+    const [advancedSettings, setAdvancedSettings] = useState(() => {
+      const details = form.state.values.details.SAVINGS_ACCOUNT
+
+      return (
+        details.rates.length > 1 ||
+        details.capitalization !== 'MONTHLY' ||
+        details.capitalizationDay != null
+      )
+    })
     return (
       <>
         <Field orientation="horizontal" className="max-w-sm">
@@ -32,6 +40,7 @@ export const SavingsAccountDetailsFields = withForm({
             </FieldLabel>
           </FieldContent>
           <Switch
+            checked={advancedSettings}
             onCheckedChange={(checked) => {
               setAdvancedSettings(checked)
             }}

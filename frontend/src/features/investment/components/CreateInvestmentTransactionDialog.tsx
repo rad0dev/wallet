@@ -3,6 +3,7 @@ import type { Wallet } from '@wallet/contracts/wallet'
 
 import { revalidateLogic } from '@tanstack/react-form'
 import { useRouter } from '@tanstack/react-router'
+import { useState } from 'react'
 
 import { SAVINGS_ACCOUNT_TRANSACTION_TYPE_LABELS } from '@/features/investment/constants/investment.constants'
 import {
@@ -26,6 +27,8 @@ import {
   InputGroupAddon,
   InputGroupText,
 } from '@/shared/components/ui/input-group'
+import { getApiErrorMessage } from '@/shared/lib/axios'
+import { today } from '@/shared/lib/date'
 
 export function CreateInvestmentTransactionDialog({
   open,
@@ -41,6 +44,7 @@ export function CreateInvestmentTransactionDialog({
   walletId: Wallet['id']
 }) {
   const router = useRouter()
+  const [error, setError] = useState<string | null>(null)
   const form = useAppForm({
     defaultValues: { ...investmentTransactionDefaultValues, type },
     validationLogic: revalidateLogic(),
@@ -48,19 +52,27 @@ export function CreateInvestmentTransactionDialog({
       onDynamic: InvestmentTransactionFormSchema,
     },
     onSubmit: async ({ value }) => {
-      await createInvestmentTransaction(
-        InvestmentTransactionFormSchema.parse(value),
-        investmentId,
-        walletId
-      )
-      handleOpenChange(false)
-      await router.invalidate()
+      setError(null)
+
+      try {
+        await createInvestmentTransaction(
+          InvestmentTransactionFormSchema.parse(value),
+          investmentId,
+          walletId,
+          today()
+        )
+        handleOpenChange(false)
+        await router.invalidate()
+      } catch (err) {
+        setError(getApiErrorMessage(err))
+      }
     },
   })
 
   function handleOpenChange(open: boolean) {
     if (!open) {
       form.reset()
+      setError(null)
     }
     openChange(open)
   }
@@ -95,6 +107,7 @@ export function CreateInvestmentTransactionDialog({
               {(field) => <field.DateField label="Date" />}
             </form.AppField>
           </FieldGroup>
+          {error && <p className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Cancel</Button>

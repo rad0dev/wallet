@@ -77,7 +77,7 @@ function toCreateInvestment({
   }
 }
 
-export const CreateInvestmentFormSchema = z
+export const InvestmentWizardFormSchema = z
   .object({
     general: InvestmentGeneralFormSchema,
     details: z.custom<InvestmentDetailsFormValues>(),
@@ -92,13 +92,13 @@ export const CreateInvestmentFormSchema = z
     )
   })
   .transform(toCreateInvestment)
-export type CreateInvestmentFormValues = z.input<
-  typeof CreateInvestmentFormSchema
+export type InvestmentWizardFormValues = z.input<
+  typeof InvestmentWizardFormSchema
 >
 
-const defaultValues: CreateInvestmentFormValues = {
+const defaultValues: InvestmentWizardFormValues = {
   general: { name: '', type: 'DEPOSIT' },
   details: detailsDefaultValues,
 }
 
-export const createInvestmentFormOptions = formOptions({ defaultValues })
+export const investmentWizardFormOptions = formOptions({ defaultValues })

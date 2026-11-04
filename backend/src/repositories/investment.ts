@@ -4,6 +4,7 @@ import type {
   Investment,
   NewInvestment,
   NewSavingsAccountTransaction,
+  UpdatedInvestment,
 } from '../domain/investment'
 import { prisma } from '../lib/prisma'
 
@@ -107,6 +108,17 @@ function toCreateInvestment(
   }
 }
 
+export async function findInvestmentsByUserId(
+  userId: string
+): Promise<Investment[]> {
+  const rows = await prisma.investment.findMany({
+    where: { wallet: { userId } },
+    include: INVESTMENT_INCLUDE,
+  })
+
+  return rows.map(toDomain)
+}
+
 export async function findInvestmentsByWalletId(
   walletId: string,
   userId: string
@@ -138,6 +150,44 @@ export async function createInvestment(
 ): Promise<Investment> {
   const row = await prisma.investment.create({
     data: toCreateInvestment(investment, userId),
+    include: INVESTMENT_INCLUDE,
+  })
+
+  return toDomain(row)
+}
+
+function toUpdateInvestment(
+  investment: UpdatedInvestment
+): Prisma.InvestmentUpdateInput {
+  switch (investment.type) {
+    case 'DEPOSIT':
+      return {
+        name: investment.name,
+        deposit: { update: investment.details },
+      }
+    case 'SAVINGS_ACCOUNT': {
+      const { rates, ...account } = investment.details
+
+      return {
+        name: investment.name,
+        savingsAccount: {
+          update: {
+            ...account,
+            rates: { deleteMany: {}, create: rates },
+          },
+        },
+      }
+    }
+  }
+}
+
+export async function updateInvestment(
+  investment: UpdatedInvestment,
+  userId: string
+): Promise<Investment> {
+  const row = await prisma.investment.update({
+    where: { id: investment.id, wallet: { id: investment.walletId, userId } },
+    data: toUpdateInvestment(investment),
     include: INVESTMENT_INCLUDE,
   })
 

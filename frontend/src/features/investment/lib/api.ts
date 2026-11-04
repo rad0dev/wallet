@@ -3,20 +3,28 @@ import type {
   CreateInvestmentTransaction,
   Investment,
   InvestmentDto,
+  UpdateInvestment,
 } from '@wallet/contracts/investment'
+import type { AsOfQuery } from '@wallet/contracts/query'
 import type { Wallet } from '@wallet/contracts/wallet'
 
 import {
   CreateInvestmentSchema,
   CreateInvestmentTransactionSchema,
   InvestmentSchema,
+  UpdateInvestmentSchema,
 } from '@wallet/contracts/investment'
+import { AsOfQuerySchema } from '@wallet/contracts/query'
 
 import { api } from '@/shared/lib/axios'
 
-export async function fetchInvestments(walletId: Wallet['id']) {
+export async function fetchInvestments(
+  walletId: Wallet['id'],
+  asOf: AsOfQuery['asOf']
+) {
   const { data } = await api.get<InvestmentDto[]>(
-    `/wallets/${walletId}/investments`
+    `/wallets/${walletId}/investments`,
+    { params: AsOfQuerySchema.encode({ asOf }) }
   )
 
   return InvestmentSchema.array().decode(data)
@@ -24,10 +32,12 @@ export async function fetchInvestments(walletId: Wallet['id']) {
 
 export async function fetchInvestment(
   id: Investment['id'],
-  walletId: Wallet['id']
+  walletId: Wallet['id'],
+  asOf: AsOfQuery['asOf']
 ) {
   const { data } = await api.get<InvestmentDto>(
-    `/wallets/${walletId}/investments/${id}`
+    `/wallets/${walletId}/investments/${id}`,
+    { params: AsOfQuerySchema.encode({ asOf }) }
   )
 
   return InvestmentSchema.decode(data)
@@ -35,11 +45,28 @@ export async function fetchInvestment(
 
 export async function createInvestment(
   investment: CreateInvestment,
-  walletId: Wallet['id']
+  walletId: Wallet['id'],
+  asOf: AsOfQuery['asOf']
 ) {
   const { data } = await api.post<{ data: InvestmentDto }>(
     `/wallets/${walletId}/investments`,
-    CreateInvestmentSchema.encode(investment)
+    CreateInvestmentSchema.encode(investment),
+    { params: AsOfQuerySchema.encode({ asOf }) }
+  )
+
+  return InvestmentSchema.decode(data.data)
+}
+
+export async function updateInvestment(
+  investment: UpdateInvestment,
+  id: Investment['id'],
+  walletId: Wallet['id'],
+  asOf: AsOfQuery['asOf']
+) {
+  const { data } = await api.put<{ data: InvestmentDto }>(
+    `/wallets/${walletId}/investments/${id}`,
+    UpdateInvestmentSchema.encode(investment),
+    { params: AsOfQuerySchema.encode({ asOf }) }
   )
 
   return InvestmentSchema.decode(data.data)
@@ -52,11 +79,13 @@ export function deleteInvestment(id: Investment['id'], walletId: Wallet['id']) {
 export async function createInvestmentTransaction(
   transaction: CreateInvestmentTransaction,
   investmentId: Investment['id'],
-  walletId: Wallet['id']
+  walletId: Wallet['id'],
+  asOf: AsOfQuery['asOf']
 ) {
   const { data } = await api.post<{ data: InvestmentDto }>(
     `/wallets/${walletId}/investments/${investmentId}/transactions`,
-    CreateInvestmentTransactionSchema.encode(transaction)
+    CreateInvestmentTransactionSchema.encode(transaction),
+    { params: AsOfQuerySchema.encode({ asOf }) }
   )
 
   return InvestmentSchema.decode(data.data)

@@ -15,6 +15,7 @@ import { Button } from '@/shared/components/ui/button'
 import {
   Card,
   CardAction,
+  CardContent,
   CardHeader,
   CardTitle,
 } from '@/shared/components/ui/card'
@@ -35,11 +36,12 @@ import {
   EmptyTitle,
 } from '@/shared/components/ui/empty'
 import { PageHeader } from '@/shared/components/ui/page-header'
+import { formatMoney } from '@/shared/lib/format'
 
 const routeApi = getRouteApi('/_auth/dashboard')
 
 export function DashboardPage() {
-  const wallets = routeApi.useLoaderData()
+  const { wallets, summary } = routeApi.useLoaderData()
   const [selectedWallet, setSelectedWallet] = useState<Wallet | null>(null)
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
@@ -60,7 +62,7 @@ export function DashboardPage() {
                 ? wallets.length === 1
                   ? '1 wallet'
                   : `${wallets.length} wallets`
-                : 'No wallets') + ' · X PLN total'
+                : 'No wallets') + ` · ${formatMoney(summary.balance)} total`
             }
             children={
               <Button
@@ -140,6 +142,11 @@ export function DashboardPage() {
                       </DropdownMenu>
                     </CardAction>
                   </CardHeader>
+                  <CardContent>
+                    <p className="text-2xl font-bold">
+                      {formatMoney(wallet.summary.balance)}
+                    </p>
+                  </CardContent>
                 </Card>
               ))}
             </div>

@@ -2,18 +2,18 @@ import type {
   InvestmentWithSummary,
   NewInvestment,
   NewInvestmentTransaction,
+  UpdatedInvestment,
 } from '../domain/investment'
 
 import {
   InsufficientFundsError,
   InvestmentNotFoundError,
   InvestmentTransactionsNotSupportedError,
+  InvestmentTypeChangeNotSupportedError,
   WalletNotFoundError,
 } from '../domain/errors'
-import {
-  countSavingsAccountInvested,
-  summarizeInvestment,
-} from '../domain/investment'
+import { isBefore } from 'date-fns'
+import { summarizeInvestment } from '../domain/investment'
 import * as investmentRepository from '../repositories/investment'
 import * as walletRepository from '../repositories/wallet'
 
@@ -46,6 +46,7 @@ async function ensureInvestmentExists(
 export async function getInvestmentById(
   id: string,
   walletId: string,
+  asOf: Date,
   userId: string
 ) {
   const investment = await investmentRepository.findInvestmentById(
@@ -58,11 +59,12 @@ export async function getInvestmentById(
     return null
   }
 
-  return summarizeInvestment(investment)
+  return summarizeInvestment(investment, asOf)
 }
 
 export async function getInvestmentsByWalletId(
   walletId: string,
+  asOf: Date,
   userId: string
 ) {
   await ensureWalletExists(walletId, userId)
@@ -72,23 +74,47 @@ export async function getInvestmentsByWalletId(
     userId
   )
 
-  return investments.map((investment) => summarizeInvestment(investment))
+  return investments.map((investment) => summarizeInvestment(investment, asOf))
 }
 
 export async function createInvestment(
   investment: NewInvestment,
+  asOf: Date,
   userId: string
 ): Promise<InvestmentWithSummary> {
   await ensureWalletExists(investment.walletId, userId)
 
   return summarizeInvestment(
-    await investmentRepository.createInvestment(investment, userId)
+    await investmentRepository.createInvestment(investment, userId),
+    asOf
+  )
+}
+
+export async function updateInvestment(
+  investment: UpdatedInvestment,
+  asOf: Date,
+  userId: string
+): Promise<InvestmentWithSummary> {
+  const existingInvestment = await ensureInvestmentExists(
+    investment.id,
+    investment.walletId,
+    userId
+  )
+
+  if (existingInvestment.type !== investment.type) {
+    throw new InvestmentTypeChangeNotSupportedError(investment.id)
+  }
+
+  return summarizeInvestment(
+    await investmentRepository.updateInvestment(investment, userId),
+    asOf
   )
 }
 
 export async function createInvestmentTransaction(
   transaction: NewInvestmentTransaction,
   walletId: string,
+  asOf: Date,
   userId: string
 ): Promise<InvestmentWithSummary> {
   const investment = await ensureInvestmentExists(
@@ -101,11 +127,13 @@ export async function createInvestmentTransaction(
     throw new InvestmentTransactionsNotSupportedError(investment.id)
   }
 
+  const exceedsBalance = (date: Date) =>
+    transaction.amount.gt(summarizeInvestment(investment, date).summary.balance)
+
   if (
     transaction.type === 'WITHDRAWAL' &&
-    transaction.amount.gt(
-      countSavingsAccountInvested(investment.details.transactions)
-    )
+    (exceedsBalance(asOf) ||
+      (isBefore(transaction.date, asOf) && exceedsBalance(transaction.date)))
   ) {
     throw new InsufficientFundsError(investment.id)
   }
@@ -115,6 +143,7 @@ export async function createInvestmentTransaction(
       transaction,
       walletId,
       userId
-    )
+    ),
+    asOf
   )
 }

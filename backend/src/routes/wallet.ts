@@ -3,36 +3,37 @@ import {
   CreateWalletSchema,
   WalletSchema,
   WalletWithSummarySchema,
+  WalletsSummarySchema,
 } from '@wallet/contracts/wallet'
+import { requireAsOf } from '../middleware/asOf'
 import { isAuthenticated } from '../middleware/auth'
-import {
-  createWallet,
-  deleteWallet,
-  findWalletsByUserId,
-} from '../repositories/wallet'
-import { getWalletById } from '../services/wallet'
+import { createWallet, deleteWallet } from '../repositories/wallet'
+import { getWallets, getWalletById } from '../services/wallet'
 
 export const router = Router()
 
-router.get('/', isAuthenticated, async (_req, res) => {
+router.get('/', isAuthenticated, requireAsOf, async (_req, res) => {
   try {
     const userId = res.locals.userId
-    const wallets = await findWalletsByUserId(userId)
+    const asOf = res.locals.asOf
+    const { wallets, summary } = await getWallets(asOf, userId)
 
-    return res
-      .status(200)
-      .json(wallets.map((wallet) => WalletSchema.encode(wallet)))
+    return res.status(200).json({
+      wallets: wallets.map((wallet) => WalletWithSummarySchema.encode(wallet)),
+      summary: WalletsSummarySchema.encode(summary),
+    })
   } catch (err) {
     console.error(err)
     return res.status(500).json({ error: 'Internal server error' })
   }
 })
 
-router.get('/:id', isAuthenticated, async (req, res) => {
+router.get('/:id', isAuthenticated, requireAsOf, async (req, res) => {
   try {
     const id = req.params.id
     const userId = res.locals.userId
-    const wallet = await getWalletById(`${id}`, userId)
+    const asOf = res.locals.asOf
+    const wallet = await getWalletById(`${id}`, asOf, userId)
 
     if (!wallet) {
       return res.status(404).json({ error: 'Wallet not found' })

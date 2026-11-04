@@ -15,10 +15,12 @@ export function SelectField({
   options,
   label,
   placeholder,
+  disabled,
 }: {
   options: { value: string; label: string }[]
   label: string
   placeholder?: string
+  disabled?: boolean
 }) {
   const field = useFieldContext<string>()
   const errors = useSelector(field.store, (state) => state.meta.errors)
@@ -29,6 +31,7 @@ export function SelectField({
       <Select
         value={field.state.value}
         onValueChange={(value) => field.handleChange(value)}
+        disabled={disabled}
       >
         <SelectTrigger
           className="w-[180px]"

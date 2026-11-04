@@ -1,5 +1,5 @@
 import { DEPOSIT_PERIOD_TYPE_OPTIONS } from '@/features/investment/constants/investment.constants'
-import { createInvestmentFormOptions } from '@/features/investment/forms/create-investment.form'
+import { investmentWizardFormOptions } from '@/features/investment/forms/investment-wizard.form'
 import { withForm } from '@/hooks/form'
 import { FieldGroup } from '@/shared/components/ui/field'
 import {
@@ -8,7 +8,7 @@ import {
 } from '@/shared/components/ui/input-group'
 
 export const DepositDetailsFields = withForm({
-  ...createInvestmentFormOptions,
+  ...investmentWizardFormOptions,
   render: function Render({ form }) {
     return (
       <>

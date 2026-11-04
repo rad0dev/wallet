@@ -1,8 +1,8 @@
 import { INVESTMENT_TYPE_OPTIONS } from '@/features/investment/constants/investment.constants'
 import {
-  createInvestmentFormOptions,
   InvestmentGeneralFormSchema,
-} from '@/features/investment/forms/create-investment.form'
+  investmentWizardFormOptions,
+} from '@/features/investment/forms/investment-wizard.form'
 import { withForm } from '@/hooks/form'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -14,12 +14,13 @@ import {
 import { FieldGroup } from '@/shared/components/ui/field'
 
 export const Step1Form = withForm({
-  ...createInvestmentFormOptions,
+  ...investmentWizardFormOptions,
   props: {
     step: 0,
     setStep: (() => {}) as (step: number) => void,
+    mode: 'create' as 'create' | 'edit',
   },
-  render: function Render({ form, step, setStep }) {
+  render: function Render({ form, step, setStep, mode }) {
     return (
       <form.FormGroup
         name="general"
@@ -43,7 +44,9 @@ export const Step1Form = withForm({
             className="contents"
           >
             <DialogHeader>
-              <DialogTitle>Add Investment</DialogTitle>
+              <DialogTitle>
+                {mode === 'create' ? 'Add Investment' : 'Edit Investment'}
+              </DialogTitle>
             </DialogHeader>
             <FieldGroup>
               <form.AppField name="general.name">
@@ -55,6 +58,7 @@ export const Step1Form = withForm({
                     options={INVESTMENT_TYPE_OPTIONS}
                     label="Type"
                     placeholder="Type"
+                    disabled={mode === 'edit'}
                   />
                 )}
               </form.AppField>

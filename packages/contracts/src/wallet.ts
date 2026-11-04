@@ -22,7 +22,16 @@ export type Wallet = z.output<typeof WalletSchema>
 export const WalletWithSummarySchema = WalletSchema.extend({
   summary: z.object({
     invested: DecimalCodec,
+    interest: DecimalCodec,
+    balance: DecimalCodec,
+    interestRate: DecimalCodec,
   }),
 })
 export type WalletWithSummaryDto = z.input<typeof WalletWithSummarySchema>
 export type WalletWithSummary = z.output<typeof WalletWithSummarySchema>
+
+export const WalletsSummarySchema = z.object({
+  balance: DecimalCodec,
+})
+export type WalletsSummaryDto = z.input<typeof WalletsSummarySchema>
+export type WalletsSummary = z.output<typeof WalletsSummarySchema>

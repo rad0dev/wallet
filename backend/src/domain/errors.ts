@@ -19,6 +19,13 @@ export class InvestmentTransactionsNotSupportedError extends Error {
   }
 }
 
+export class InvestmentTypeChangeNotSupportedError extends Error {
+  constructor(investmentId: string) {
+    super(`Investment ${investmentId} cannot change its type`)
+    this.name = 'InvestmentTypeChangeNotSupportedError'
+  }
+}
+
 export class InsufficientFundsError extends Error {
   constructor(investmentId: string) {
     super(`Investment ${investmentId} has insufficient funds`)
