@@ -11,3 +11,17 @@ export class InvestmentNotFoundError extends Error {
     this.name = 'InvestmentNotFoundError'
   }
 }
+
+export class InvestmentTransactionsNotSupportedError extends Error {
+  constructor(investmentId: string) {
+    super(`Investment ${investmentId} does not support transactions`)
+    this.name = 'InvestmentTransactionsNotSupportedError'
+  }
+}
+
+export class InsufficientFundsError extends Error {
+  constructor(investmentId: string) {
+    super(`Investment ${investmentId} has insufficient funds`)
+    this.name = 'InsufficientFundsError'
+  }
+}

@@ -1,7 +1,6 @@
 import { Decimal } from 'decimal.js'
 import type { Prisma } from '../generated/prisma/client'
 import type {
-  SavingsAccount,
   Investment,
   NewInvestment,
   NewSavingsAccountTransaction,

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DecimalCodec } from './codecs'
 
 export const WalletNameSchema = z
   .string()
@@ -17,3 +18,11 @@ export const WalletSchema = z.object({
 })
 export type WalletDto = z.input<typeof WalletSchema>
 export type Wallet = z.output<typeof WalletSchema>
+
+export const WalletWithSummarySchema = WalletSchema.extend({
+  summary: z.object({
+    invested: DecimalCodec,
+  }),
+})
+export type WalletWithSummaryDto = z.input<typeof WalletWithSummarySchema>
+export type WalletWithSummary = z.output<typeof WalletWithSummarySchema>

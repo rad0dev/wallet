@@ -1,4 +1,14 @@
-import type { Decimal } from 'decimal.js'
+import { Decimal } from 'decimal.js'
+
+export type SavingsAccountTransaction = {
+  type: 'CONTRIBUTION' | 'WITHDRAWAL'
+  amount: Decimal
+  date: Date
+}
+
+export type NewSavingsAccountTransaction = SavingsAccountTransaction & {
+  investmentId: string
+}
 
 export type DepositDetails = {
   amount: Decimal
@@ -15,11 +25,7 @@ export type SavingsAccountDetails = {
   capitalizationDay: number | null
   startDate: Date
   rates: { annualInterestRate: Decimal; validFrom: Date }[]
-  transactions: {
-    type: 'CONTRIBUTION' | 'WITHDRAWAL'
-    amount: Decimal
-    date: Date
-  }[]
+  transactions: SavingsAccountTransaction[]
 }
 
 export type NewSavingsAccountDetails = Omit<
@@ -49,13 +55,48 @@ export type NewInvestment = NewInvestmentVariant & {
 
 export type SavingsAccount = Extract<Investment, { type: 'SAVINGS_ACCOUNT' }>
 
-export type SavingsAccountTransaction = {
-  investmentId: string
-  type: 'CONTRIBUTION' | 'WITHDRAWAL'
-  amount: Decimal
-  date: Date
+export type NewInvestmentTransaction = NewSavingsAccountTransaction
+
+export type InvestmentSummary = {
+  invested: Decimal
 }
 
-export type NewSavingsAccountTransaction = SavingsAccountTransaction
+export type InvestmentWithSummary = Investment & {
+  summary: InvestmentSummary
+}
 
-export type NewInvestmentTransaction = NewSavingsAccountTransaction
+export function countSavingsAccountInvested(
+  transactions: SavingsAccountTransaction[]
+) {
+  let invested = new Decimal(0)
+  transactions.forEach((transaction) => {
+    invested =
+      transaction.type === 'CONTRIBUTION'
+        ? invested.plus(transaction.amount)
+        : invested.minus(transaction.amount)
+  })
+  return invested
+}
+
+export function summarizeInvestment(
+  investment: Investment
+): InvestmentWithSummary {
+  switch (investment.type) {
+    case 'DEPOSIT':
+      return {
+        ...investment,
+        summary: {
+          invested: investment.details.amount,
+        },
+      }
+    case 'SAVINGS_ACCOUNT':
+      return {
+        ...investment,
+        summary: {
+          invested: countSavingsAccountInvested(
+            investment.details.transactions
+          ),
+        },
+      }
+  }
+}

@@ -25,6 +25,15 @@ export const AmountCodec = positiveDecimalCodec(12, 2)
 
 export const InterestRateCodec = positiveDecimalCodec(3, 2)
 
+export const DecimalCodec = z.codec(
+  z.string().regex(/^-?\d+(\.\d+)?$/, 'Must be a number'),
+  z.instanceof(Decimal),
+  {
+    decode: (value) => new Decimal(value),
+    encode: (value) => value.toFixed(),
+  }
+)
+
 export const CalendarDateCodec = z.codec(
   z.iso.date('Must be a valid date (YYYY-MM-DD)'),
   z.date(),

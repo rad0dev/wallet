@@ -1,12 +1,16 @@
 import { Router } from 'express'
-import { CreateWalletSchema, WalletSchema } from '@wallet/contracts/wallet'
+import {
+  CreateWalletSchema,
+  WalletSchema,
+  WalletWithSummarySchema,
+} from '@wallet/contracts/wallet'
 import { isAuthenticated } from '../middleware/auth'
 import {
   createWallet,
   deleteWallet,
   findWalletsByUserId,
-  findWalletById,
 } from '../repositories/wallet'
+import { getWalletById } from '../services/wallet'
 
 export const router = Router()
 
@@ -28,13 +32,13 @@ router.get('/:id', isAuthenticated, async (req, res) => {
   try {
     const id = req.params.id
     const userId = res.locals.userId
-    const wallet = await findWalletById(`${id}`, userId)
+    const wallet = await getWalletById(`${id}`, userId)
 
     if (!wallet) {
       return res.status(404).json({ error: 'Wallet not found' })
     }
 
-    return res.status(200).json(WalletSchema.encode(wallet))
+    return res.status(200).json(WalletWithSummarySchema.encode(wallet))
   } catch (err) {
     console.error(err)
     return res.status(500).json({ error: 'Internal server error' })

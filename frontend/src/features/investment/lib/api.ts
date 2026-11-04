@@ -1,7 +1,6 @@
 import type {
   CreateInvestment,
   CreateInvestmentTransaction,
-  CreateInvestmentTransactionDto,
   Investment,
   InvestmentDto,
 } from '@wallet/contracts/investment'
@@ -11,7 +10,6 @@ import {
   CreateInvestmentSchema,
   CreateInvestmentTransactionSchema,
   InvestmentSchema,
-  InvestmentTransactionSchema,
 } from '@wallet/contracts/investment'
 
 import { api } from '@/shared/lib/axios'

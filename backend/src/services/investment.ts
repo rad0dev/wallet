@@ -1,9 +1,18 @@
-import { Decimal } from 'decimal.js'
-import { WalletNotFoundError } from '../domain/errors'
 import type {
-  Investment,
+  InvestmentWithSummary,
   NewInvestment,
   NewInvestmentTransaction,
+} from '../domain/investment'
+
+import {
+  InsufficientFundsError,
+  InvestmentNotFoundError,
+  InvestmentTransactionsNotSupportedError,
+  WalletNotFoundError,
+} from '../domain/errors'
+import {
+  countSavingsAccountInvested,
+  summarizeInvestment,
 } from '../domain/investment'
 import * as investmentRepository from '../repositories/investment'
 import * as walletRepository from '../repositories/wallet'
@@ -28,8 +37,28 @@ async function ensureInvestmentExists(
   )
 
   if (!investment) {
-    throw new WalletNotFoundError(investmentId)
+    throw new InvestmentNotFoundError(investmentId)
   }
+
+  return investment
+}
+
+export async function getInvestmentById(
+  id: string,
+  walletId: string,
+  userId: string
+) {
+  const investment = await investmentRepository.findInvestmentById(
+    id,
+    walletId,
+    userId
+  )
+
+  if (investment === null) {
+    return null
+  }
+
+  return summarizeInvestment(investment)
 }
 
 export async function getInvestmentsByWalletId(
@@ -43,47 +72,49 @@ export async function getInvestmentsByWalletId(
     userId
   )
 
-  return investments.map((investment) => {
-    switch (investment.type) {
-      case 'DEPOSIT': {
-        return {
-          ...investment,
-          summary: {
-            invested: investment.details.amount,
-          },
-        }
-      }
-      case 'SAVINGS_ACCOUNT': {
-        return {
-          ...investment,
-          summary: {
-            invested: new Decimal(10),
-          },
-        }
-      }
-    }
-  })
+  return investments.map((investment) => summarizeInvestment(investment))
 }
 
 export async function createInvestment(
   investment: NewInvestment,
   userId: string
-): Promise<Investment> {
+): Promise<InvestmentWithSummary> {
   await ensureWalletExists(investment.walletId, userId)
 
-  return investmentRepository.createInvestment(investment, userId)
+  return summarizeInvestment(
+    await investmentRepository.createInvestment(investment, userId)
+  )
 }
 
 export async function createInvestmentTransaction(
   transaction: NewInvestmentTransaction,
   walletId: string,
   userId: string
-): Promise<Investment> {
-  await ensureInvestmentExists(transaction.investmentId, walletId, userId)
-
-  return investmentRepository.createSavingsAccountTransaction(
-    transaction,
+): Promise<InvestmentWithSummary> {
+  const investment = await ensureInvestmentExists(
+    transaction.investmentId,
     walletId,
     userId
+  )
+
+  if (investment.type !== 'SAVINGS_ACCOUNT') {
+    throw new InvestmentTransactionsNotSupportedError(investment.id)
+  }
+
+  if (
+    transaction.type === 'WITHDRAWAL' &&
+    transaction.amount.gt(
+      countSavingsAccountInvested(investment.details.transactions)
+    )
+  ) {
+    throw new InsufficientFundsError(investment.id)
+  }
+
+  return summarizeInvestment(
+    await investmentRepository.createSavingsAccountTransaction(
+      transaction,
+      walletId,
+      userId
+    )
   )
 }

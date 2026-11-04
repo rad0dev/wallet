@@ -1,6 +1,15 @@
-import type { CreateWallet, Wallet, WalletDto } from '@wallet/contracts/wallet'
+import type {
+  CreateWallet,
+  Wallet,
+  WalletDto,
+  WalletWithSummaryDto,
+} from '@wallet/contracts/wallet'
 
-import { CreateWalletSchema, WalletSchema } from '@wallet/contracts/wallet'
+import {
+  CreateWalletSchema,
+  WalletSchema,
+  WalletWithSummarySchema,
+} from '@wallet/contracts/wallet'
 
 import { api } from '@/shared/lib/axios'
 
@@ -11,9 +20,9 @@ export async function fetchWallets() {
 }
 
 export async function fetchWallet(id: Wallet['id']) {
-  const { data } = await api.get<WalletDto>(`/wallets/${id}`)
+  const { data } = await api.get<WalletWithSummaryDto>(`/wallets/${id}`)
 
-  return WalletSchema.decode(data)
+  return WalletWithSummarySchema.decode(data)
 }
 
 export async function createWallet(wallet: CreateWallet) {

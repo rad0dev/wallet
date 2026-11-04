@@ -4,16 +4,19 @@ import {
   InvestmentSchema,
   CreateSavingsAccountTransactionSchema,
 } from '@wallet/contracts/investment'
-import { WalletNotFoundError } from '../domain/errors'
-import { isAuthenticated } from '../middleware/auth'
 import {
-  findInvestmentById,
-  deleteInvestment,
-} from '../repositories/investment'
+  InsufficientFundsError,
+  InvestmentNotFoundError,
+  InvestmentTransactionsNotSupportedError,
+  WalletNotFoundError,
+} from '../domain/errors'
+import { isAuthenticated } from '../middleware/auth'
+import { deleteInvestment } from '../repositories/investment'
 import {
   createInvestment,
   createInvestmentTransaction,
   getInvestmentsByWalletId,
+  getInvestmentById,
 } from '../services/investment'
 
 export const router = Router()
@@ -25,7 +28,7 @@ walletInvestmentsRouter.get('/:id', isAuthenticated, async (req, res) => {
     const id = req.params.id
     const walletId = req.params.walletId
     const userId = res.locals.userId
-    const investment = await findInvestmentById(`${id}`, `${walletId}`, userId)
+    const investment = await getInvestmentById(`${id}`, `${walletId}`, userId)
 
     if (!investment) {
       return res.status(404).json({ error: 'Investment not found' })
@@ -40,7 +43,6 @@ walletInvestmentsRouter.get('/:id', isAuthenticated, async (req, res) => {
 
 walletInvestmentsRouter.delete('/:id', isAuthenticated, async (req, res) => {
   try {
-    console.log('000')
     const id = req.params.id
     const walletId = req.params.walletId
     const userId = res.locals.userId
@@ -113,7 +115,6 @@ walletInvestmentsRouter.post(
   isAuthenticated,
   async (req, res) => {
     try {
-      console.log(111)
       const id = req.params.id
       const walletId = req.params.walletId
       const userId = res.locals.userId
@@ -136,11 +137,21 @@ walletInvestmentsRouter.post(
         data: InvestmentSchema.encode(investment),
       })
     } catch (err) {
-      console.error(err)
-      if (err instanceof WalletNotFoundError) {
-        return res.status(404).json({ error: 'Wallet not found' })
+      if (err instanceof InvestmentNotFoundError) {
+        return res.status(404).json({ error: 'Investment not found' })
       }
 
+      if (err instanceof InvestmentTransactionsNotSupportedError) {
+        return res
+          .status(409)
+          .json({ error: 'Investment does not support transactions' })
+      }
+
+      if (err instanceof InsufficientFundsError) {
+        return res.status(409).json({ error: 'Insufficient funds' })
+      }
+
+      console.error(err)
       return res.status(500).json({ error: 'Internal server error' })
     }
   }

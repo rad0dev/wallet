@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   AmountCodec,
   CalendarDateCodec,
+  DecimalCodec,
   InterestRateCodec,
   TimestampCodec,
 } from './codecs'
@@ -114,6 +115,9 @@ const InvestmentBaseShape = {
   walletId: z.string(),
   name: z.string(),
   createdAt: TimestampCodec,
+  summary: z.object({
+    invested: DecimalCodec,
+  }),
 }
 
 export const InvestmentSchema = z.discriminatedUnion('type', [
