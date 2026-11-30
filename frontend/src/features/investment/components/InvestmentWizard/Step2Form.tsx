@@ -17,11 +17,13 @@ import {
 import { FieldGroup } from '@/shared/components/ui/field'
 
 import { DepositDetailsFields } from './DepositDetailsFields'
+import { GovernmentBondDetailsFields } from './GovernmentBondDetailsFields'
 import { SavingsAccountDetailsFields } from './SavingsAccountDetailsFields'
 
 const DETAILS_FIELDS = {
   DEPOSIT: DepositDetailsFields,
   SAVINGS_ACCOUNT: SavingsAccountDetailsFields,
+  GOVERNMENT_BOND: GovernmentBondDetailsFields,
 } satisfies Record<InvestmentType, unknown>
 
 export const Step2Form = withForm({

@@ -7,7 +7,11 @@ import {
   TimestampCodec,
 } from './codecs'
 
-export const InvestmentTypeSchema = z.enum(['DEPOSIT', 'SAVINGS_ACCOUNT'])
+export const InvestmentTypeSchema = z.enum([
+  'DEPOSIT',
+  'SAVINGS_ACCOUNT',
+  'GOVERNMENT_BOND',
+])
 export type InvestmentType = z.output<typeof InvestmentTypeSchema>
 
 export const InvestmentNameSchema = z
@@ -22,6 +26,47 @@ export const SavingsAccountCapitalizationSchema = z.enum(['DAILY', 'MONTHLY'])
 export type SavingsAccountCapitalization = z.output<
   typeof SavingsAccountCapitalizationSchema
 >
+
+export const GovernmentBondKindSchema = z.enum([
+  'OTS',
+  'ROR',
+  'DOR',
+  'TOS',
+  'COI',
+  'EDO',
+])
+export type GovernmentBondKind = z.output<typeof GovernmentBondKindSchema>
+
+export const GOVERNMENT_BOND_INTEREST_PERIOD_MONTHS: Record<
+  GovernmentBondKind,
+  number
+> = {
+  OTS: 3,
+  ROR: 1,
+  DOR: 1,
+  TOS: 12,
+  COI: 12,
+  EDO: 12,
+}
+
+export const GOVERNMENT_BOND_INTEREST_PERIOD_COUNT: Record<
+  GovernmentBondKind,
+  number
+> = {
+  OTS: 1,
+  ROR: 12,
+  DOR: 24,
+  TOS: 3,
+  COI: 4,
+  EDO: 10,
+}
+
+export const GOVERNMENT_BOND_FLOATING_RATE_TYPES: GovernmentBondKind[] = [
+  'ROR',
+  'DOR',
+  'COI',
+  'EDO',
+]
 
 export const SavingsAccountTransactionTypeSchema = z.enum([
   'CONTRIBUTION',
@@ -95,6 +140,42 @@ export const CreateSavingsAccountDetailsSchema =
     capitalizationDay: SavingsAccountCapitalizationDaySchema.default(null),
   })
 
+export const GovernmentBondDetailsSchema = z.object({
+  kind: GovernmentBondKindSchema,
+  quantity: z
+    .number('Must be a number')
+    .int('Must be a whole number')
+    .positive('Must be greater than 0'),
+  startDate: CalendarDateCodec,
+  annualInterestRates: z
+    .array(InterestRateCodec)
+    .min(1, 'Must have at least one rate'),
+})
+
+export function validateGovernmentBondInterestRates(
+  details: Pick<
+    z.output<typeof GovernmentBondDetailsSchema>,
+    'kind' | 'annualInterestRates'
+  >,
+  ctx: z.RefinementCtx
+) {
+  if (
+    !GOVERNMENT_BOND_FLOATING_RATE_TYPES.includes(details.kind) &&
+    details.annualInterestRates.length !== 1
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Must have exactly one rate',
+      path: ['annualInterestRates'],
+    })
+  }
+}
+
+export const CreateGovernmentBondDetailsSchema =
+  GovernmentBondDetailsSchema.superRefine(validateGovernmentBondInterestRates, {
+    when: (payload) => payload.issues.length === 0,
+  })
+
 export const CreateInvestmentSchema = z.discriminatedUnion('type', [
   z.object({
     name: InvestmentNameSchema,
@@ -105,6 +186,11 @@ export const CreateInvestmentSchema = z.discriminatedUnion('type', [
     name: InvestmentNameSchema,
     type: z.literal(InvestmentTypeSchema.enum.SAVINGS_ACCOUNT),
     details: CreateSavingsAccountDetailsSchema,
+  }),
+  z.object({
+    name: InvestmentNameSchema,
+    type: z.literal(InvestmentTypeSchema.enum.GOVERNMENT_BOND),
+    details: CreateGovernmentBondDetailsSchema,
   }),
 ])
 export type CreateInvestmentDto = z.input<typeof CreateInvestmentSchema>
@@ -139,6 +225,11 @@ export const InvestmentSchema = z.discriminatedUnion('type', [
     ...InvestmentBaseShape,
     type: z.literal(InvestmentTypeSchema.enum.SAVINGS_ACCOUNT),
     details: SavingsAccountDetailsSchema,
+  }),
+  z.object({
+    ...InvestmentBaseShape,
+    type: z.literal(InvestmentTypeSchema.enum.GOVERNMENT_BOND),
+    details: GovernmentBondDetailsSchema,
   }),
 ])
 export type InvestmentDto = z.input<typeof InvestmentSchema>

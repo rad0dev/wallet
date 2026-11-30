@@ -1,5 +1,9 @@
 import { getRouteApi, Link } from '@tanstack/react-router'
 import {
+  GOVERNMENT_BOND_INTEREST_PERIOD_COUNT,
+  GOVERNMENT_BOND_INTEREST_PERIOD_MONTHS,
+} from '@wallet/contracts/investment'
+import {
   ArrowLeft as ArrowLeftIcon,
   Pencil as PencilIcon,
   Trash2 as TrashIcon,
@@ -13,6 +17,7 @@ import { InvestmentDetailsPanel } from '@/features/investment/components/Investm
 import { InvestmentTransactionsPanel } from '@/features/investment/components/InvestmentTransactionsPanel'
 import {
   DEPOSIT_PERIOD_TYPE_LABELS,
+  GOVERNMENT_BOND_KIND_LABELS,
   INVESTMENT_TYPE_LABELS,
   SAVINGS_ACCOUNT_CAPITALIZATION_LABELS,
 } from '@/features/investment/constants/investment.constants'
@@ -33,9 +38,10 @@ export function InvestmentPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const returnRate = chartData.data?.at(-1)?.returnRate
-  const typeDetails =
-    investment.type === 'DEPOSIT'
-      ? [
+  const prepareTypeDetails = () => {
+    switch (investment.type) {
+      case 'DEPOSIT':
+        return [
           {
             description: 'Interest Rate',
             value: formatPercent(investment.details.annualInterestRate),
@@ -45,7 +51,8 @@ export function InvestmentPage() {
             value: `${investment.details.period} ${DEPOSIT_PERIOD_TYPE_LABELS[investment.details.periodType]}`,
           },
         ]
-      : [
+      case 'SAVINGS_ACCOUNT':
+        return [
           {
             description: 'Capitalization',
             value:
@@ -54,6 +61,42 @@ export function InvestmentPage() {
               ],
           },
         ]
+      case 'GOVERNMENT_BOND': {
+        const { kind, quantity, startDate } = investment.details
+        const maturityMonths =
+          GOVERNMENT_BOND_INTEREST_PERIOD_MONTHS[kind] *
+          GOVERNMENT_BOND_INTEREST_PERIOD_COUNT[kind]
+        const maturityTime = new Date(
+          Date.UTC(
+            startDate.getUTCFullYear(),
+            startDate.getUTCMonth() + maturityMonths
+          )
+        )
+        const maturityMonth = String(maturityTime.getUTCMonth() + 1).padStart(
+          2,
+          '0'
+        )
+        const maturityYear = String(
+          maturityTime.getUTCFullYear() % 100
+        ).padStart(2, '0')
+
+        return [
+          {
+            description: 'Kind',
+            value: GOVERNMENT_BOND_KIND_LABELS[kind],
+          },
+          {
+            description: 'Series',
+            value: `${kind}${maturityMonth}${maturityYear}`,
+          },
+          {
+            description: 'Quantity',
+            value: String(quantity),
+          },
+        ]
+      }
+    }
+  }
 
   return (
     <>
@@ -136,7 +179,7 @@ export function InvestmentPage() {
                 description: 'Return (time-weighted)',
                 value: returnRate ? formatPercent(returnRate) : '—',
               },
-              ...typeDetails,
+              ...prepareTypeDetails(),
               {
                 description: 'Start Date',
                 value: investment.details.startDate.toLocaleDateString(

@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { Step1Form } from '@/features/investment/components/InvestmentWizard/Step1Form'
 import { Step2Form } from '@/features/investment/components/InvestmentWizard/Step2Form'
 import { depositDetailsDefaultValues } from '@/features/investment/forms/deposit-details.form'
+import { governmentBondDetailsDefaultValues } from '@/features/investment/forms/government-bond-details.form'
 import {
   investmentWizardFormOptions,
   InvestmentWizardFormSchema,
@@ -53,6 +54,13 @@ export function EditInvestmentDialog({
               rates: investmentDto.details.rates,
             }
           : savingsAccountDetailsDefaultValues,
+      GOVERNMENT_BOND:
+        investmentDto.type === 'GOVERNMENT_BOND'
+          ? {
+              ...investmentDto.details,
+              quantity: String(investmentDto.details.quantity),
+            }
+          : governmentBondDetailsDefaultValues,
     },
   }
   const form = useAppForm({

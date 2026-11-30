@@ -1,5 +1,6 @@
 import type {
   DepositPeriodType,
+  GovernmentBondKind,
   InvestmentType,
   SavingsAccountCapitalization,
   SavingsAccountTransactionType,
@@ -7,6 +8,7 @@ import type {
 
 import {
   DepositPeriodTypeSchema,
+  GovernmentBondKindSchema,
   InvestmentTypeSchema,
   SavingsAccountCapitalizationSchema,
   SavingsAccountTransactionTypeSchema,
@@ -15,6 +17,7 @@ import {
 export const INVESTMENT_TYPE_LABELS: Record<InvestmentType, string> = {
   DEPOSIT: 'Deposit',
   SAVINGS_ACCOUNT: 'Savings Account',
+  GOVERNMENT_BOND: 'Government Bond',
 }
 
 export const INVESTMENT_TYPE_OPTIONS = InvestmentTypeSchema.options.map(
@@ -23,6 +26,21 @@ export const INVESTMENT_TYPE_OPTIONS = InvestmentTypeSchema.options.map(
     label: INVESTMENT_TYPE_LABELS[value],
   })
 )
+
+export const GOVERNMENT_BOND_KIND_LABELS: Record<GovernmentBondKind, string> = {
+  OTS: 'OTS - 3-month fixed rate',
+  ROR: 'ROR - 1-year floating rate',
+  DOR: 'DOR - 2-year floating rate',
+  TOS: 'TOS – 3-year fixed rate',
+  COI: 'COI – 4-year inflation-indexed',
+  EDO: 'EDO – 10-year inflation-indexed',
+}
+
+export const GOVERNMENT_BOND_KIND_OPTIONS =
+  GovernmentBondKindSchema.options.map((value) => ({
+    value,
+    label: GOVERNMENT_BOND_KIND_LABELS[value],
+  }))
 
 export const DEPOSIT_PERIOD_TYPE_LABELS: Record<DepositPeriodType, string> = {
   DAYS: 'Days',

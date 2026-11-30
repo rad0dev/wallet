@@ -16,6 +16,7 @@ import { prisma } from '../lib/prisma'
 const INVESTMENT_INCLUDE = {
   wallet: { select: { id: true, name: true } },
   deposit: true,
+  governmentBond: true,
   savingsAccount: {
     include: {
       rates: { orderBy: { validFrom: 'asc' } },
@@ -83,6 +84,26 @@ function toDomain(row: InvestmentRow): Investment {
         },
       }
     }
+    case 'GOVERNMENT_BOND': {
+      const governmentBond = row.governmentBond
+
+      if (!governmentBond) {
+        throw new Error(`Investment ${row.id} has no governmentBond row`)
+      }
+
+      return {
+        ...base,
+        type: 'GOVERNMENT_BOND',
+        details: {
+          kind: governmentBond.kind,
+          quantity: governmentBond.quantity,
+          startDate: governmentBond.startDate,
+          annualInterestRates: governmentBond.annualInterestRates.map(
+            (annualInterestRate) => new Decimal(annualInterestRate)
+          ),
+        },
+      }
+    }
   }
 }
 
@@ -112,6 +133,8 @@ function toCreateInvestment(
         },
       }
     }
+    case 'GOVERNMENT_BOND':
+      return { ...base, governmentBond: { create: investment.details } }
   }
 }
 
@@ -185,6 +208,11 @@ function toUpdateInvestment(
         },
       }
     }
+    case 'GOVERNMENT_BOND':
+      return {
+        name: investment.name,
+        governmentBond: { update: investment.details },
+      }
   }
 }
 

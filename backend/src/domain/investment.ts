@@ -3,6 +3,10 @@ import type { Wallet } from './wallet'
 import { Decimal } from 'decimal.js'
 import { utc } from '@date-fns/utc'
 import {
+  GOVERNMENT_BOND_INTEREST_PERIOD_COUNT,
+  GOVERNMENT_BOND_INTEREST_PERIOD_MONTHS,
+} from '@wallet/contracts/investment'
+import {
   addDays,
   addMonths,
   addYears,
@@ -19,6 +23,9 @@ import {
 } from 'date-fns'
 
 const CAPITAL_GAINS_TAX_RATE = new Decimal('0.19')
+
+const GOVERNMENT_BOND_INTEREST_PAID_OUT_KINDS: GovernmentBondDetails['kind'][] =
+  ['ROR', 'DOR', 'COI']
 
 export type SavingsAccountTransaction = {
   type: 'CONTRIBUTION' | 'WITHDRAWAL'
@@ -53,13 +60,24 @@ export type NewSavingsAccountDetails = Omit<
   'transactions'
 >
 
+export type GovernmentBondDetails = {
+  kind: 'OTS' | 'ROR' | 'DOR' | 'TOS' | 'COI' | 'EDO'
+  quantity: number
+  startDate: Date
+  annualInterestRates: Decimal[]
+}
+
+export type NewGovernmentBondDetails = GovernmentBondDetails
+
 export type InvestmentVariant =
   | { type: 'DEPOSIT'; details: DepositDetails }
   | { type: 'SAVINGS_ACCOUNT'; details: SavingsAccountDetails }
+  | { type: 'GOVERNMENT_BOND'; details: GovernmentBondDetails }
 
 export type NewInvestmentVariant =
   | { type: 'DEPOSIT'; details: NewDepositDetails }
   | { type: 'SAVINGS_ACCOUNT'; details: NewSavingsAccountDetails }
+  | { type: 'GOVERNMENT_BOND'; details: NewGovernmentBondDetails }
 
 export type Investment = InvestmentVariant & {
   id: string
@@ -84,6 +102,8 @@ export type Deposit = Extract<Investment, { type: 'DEPOSIT' }>
 
 export type SavingsAccount = Extract<Investment, { type: 'SAVINGS_ACCOUNT' }>
 
+export type GovernmentBond = Extract<Investment, { type: 'GOVERNMENT_BOND' }>
+
 export type NewInvestmentTransaction = NewSavingsAccountTransaction
 
 export type InvestmentSummary = {
@@ -101,6 +121,7 @@ export type InvestmentSnapshot = {
   invested: Decimal
   balance: Decimal
   balanceWithAccruedInterest: Decimal
+  paidOutInterest: Decimal
 }
 
 export type InvestmentChartDataPoint = InvestmentSummary & {
@@ -252,6 +273,7 @@ export function* savingsAccountSimulation(
         invested,
         balance,
         balanceWithAccruedInterest,
+        paidOutInterest: new Decimal(0),
       }
     }
   }
@@ -318,6 +340,110 @@ export function* depositSimulation(
       invested,
       balance,
       balanceWithAccruedInterest: balance,
+      paidOutInterest: new Decimal(0),
+    }
+  }
+}
+
+export function* governmentBondSimulation(
+  governmentBond: GovernmentBond,
+  observationDates: Date[]
+): Generator<InvestmentSnapshot> {
+  const { kind, quantity, startDate, annualInterestRates } =
+    governmentBond.details
+  const isInterestPaidOut =
+    GOVERNMENT_BOND_INTEREST_PAID_OUT_KINDS.includes(kind)
+  const interestPeriodMonths = GOVERNMENT_BOND_INTEREST_PERIOD_MONTHS[kind]
+
+  const nominalValue = new Decimal(100)
+  const invested = nominalValue.times(quantity)
+  const interestPeriods: {
+    startDate: Date
+    endDate: Date
+    interest: Decimal
+  }[] = []
+  let interestBase = nominalValue
+
+  for (
+    let index = 0;
+    index < GOVERNMENT_BOND_INTEREST_PERIOD_COUNT[kind];
+    index++
+  ) {
+    const annualInterestRate =
+      annualInterestRates[Math.min(index, annualInterestRates.length - 1)]
+    const bondInterest = interestBase
+      .times(annualInterestRate)
+      .dividedBy(100)
+      .times(interestPeriodMonths)
+      .dividedBy(12)
+      .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+
+    interestPeriods.push({
+      startDate: addMonths(startDate, index * interestPeriodMonths, {
+        in: utc,
+      }),
+      endDate: addMonths(startDate, (index + 1) * interestPeriodMonths, {
+        in: utc,
+      }),
+      interest: bondInterest.times(quantity),
+    })
+
+    if (!isInterestPaidOut) {
+      interestBase = interestBase.plus(bondInterest)
+    }
+  }
+
+  const countAccruedInterest = (
+    date: Date,
+    interestPeriod: (typeof interestPeriods)[number] | undefined
+  ) => {
+    if (!interestPeriod || isBefore(date, interestPeriod.startDate)) {
+      return new Decimal(0)
+    }
+
+    const elapsedDays = differenceInCalendarDays(
+      addDays(date, 1, { in: utc }),
+      interestPeriod.startDate,
+      { in: utc }
+    )
+    const periodDays = differenceInCalendarDays(
+      interestPeriod.endDate,
+      interestPeriod.startDate,
+      { in: utc }
+    )
+
+    return interestPeriod.interest.times(elapsedDays).dividedBy(periodDays)
+  }
+
+  for (const date of observationDates) {
+    const completedPeriods = interestPeriods.filter(
+      (interestPeriod) => !isAfter(interestPeriod.endDate, date)
+    )
+    const currentPeriod = interestPeriods[completedPeriods.length]
+    const accruedInterest = countAccruedInterest(date, currentPeriod)
+    const completedInterest = completedPeriods.reduce(
+      (interest, interestPeriod) => interest.plus(interestPeriod.interest),
+      new Decimal(0)
+    )
+    const paidOutInterest = isInterestPaidOut
+      ? completedPeriods.reduce(
+          (interest, interestPeriod) =>
+            interest.plus(countNetInterest(interestPeriod.interest)),
+          new Decimal(0)
+        )
+      : new Decimal(0)
+    const capitalizedInterest = isInterestPaidOut
+      ? new Decimal(0)
+      : completedInterest
+
+    yield {
+      date,
+      invested,
+      balance: invested.plus(countNetInterest(capitalizedInterest)),
+      balanceWithAccruedInterest: invested.plus(
+        countNetInterest(capitalizedInterest.plus(accruedInterest))
+      ),
+      paidOutInterest,
     }
   }
 }
@@ -327,11 +453,14 @@ function simulateInvestment(
   asOf: Date,
   observationDates: Date[]
 ) {
-  if (investment.type === 'DEPOSIT') {
-    return depositSimulation(investment, observationDates)
+  switch (investment.type) {
+    case 'DEPOSIT':
+      return depositSimulation(investment, observationDates)
+    case 'SAVINGS_ACCOUNT':
+      return savingsAccountSimulation(investment, asOf, observationDates)
+    case 'GOVERNMENT_BOND':
+      return governmentBondSimulation(investment, observationDates)
   }
-
-  return savingsAccountSimulation(investment, asOf, observationDates)
 }
 
 export function summarizeInvestment(
@@ -341,13 +470,14 @@ export function summarizeInvestment(
   const [investmentNow] = simulateInvestment(investment, asOf, [asOf])
   const invested = investmentNow?.invested ?? new Decimal(0)
   const balance = investmentNow?.balance ?? new Decimal(0)
+  const paidOutInterest = investmentNow?.paidOutInterest ?? new Decimal(0)
 
   return {
     ...investment,
     summary: {
       invested,
       balance,
-      profit: balance.minus(invested),
+      profit: balance.minus(invested).plus(paidOutInterest),
     },
   }
 }
@@ -377,13 +507,41 @@ export function prepareInvestmentChartData(
       addDays(startDate, Math.round(index * daysBetweenPoints), { in: utc })
     )
   }
-  const findDayBeforeTransactionDates = () => {
-    if (investment.type === 'DEPOSIT') {
-      return []
-    }
 
-    return investment.details.transactions
-      .map((transaction) => subDays(transaction.date, 1, { in: utc }))
+  const findCashFlowDates = () => {
+    switch (investment.type) {
+      case 'DEPOSIT':
+        return []
+      case 'SAVINGS_ACCOUNT':
+        return investment.details.transactions.map(
+          (transaction) => transaction.date
+        )
+      case 'GOVERNMENT_BOND':
+        if (
+          GOVERNMENT_BOND_INTEREST_PAID_OUT_KINDS.includes(
+            investment.details.kind
+          )
+        ) {
+          const { kind, startDate } = investment.details
+
+          return Array.from(
+            { length: GOVERNMENT_BOND_INTEREST_PERIOD_COUNT[kind] },
+            (_, index) =>
+              addMonths(
+                startDate,
+                (index + 1) * GOVERNMENT_BOND_INTEREST_PERIOD_MONTHS[kind],
+                { in: utc }
+              )
+          )
+        }
+        return []
+    }
+  }
+
+  const findDayBeforeCashFlowDates = () => {
+    const cashflowDates = findCashFlowDates()
+    return cashflowDates
+      .map((date) => subDays(date, 1, { in: utc }))
       .filter((date) => !isBefore(date, investment.details.startDate))
   }
 
@@ -391,7 +549,7 @@ export function prepareInvestmentChartData(
   const chartDateTimes = new Set(chartDates.map((date) => date.getTime()))
   const observationDates = sortUniqueDates([
     ...chartDates,
-    ...findDayBeforeTransactionDates(),
+    ...findDayBeforeCashFlowDates(),
   ])
   const investmentSimulation = simulateInvestment(
     investment,
@@ -402,14 +560,18 @@ export function prepareInvestmentChartData(
   let returnFactor = new Decimal(1)
   let previousBalanceWithAccruedInterest = new Decimal(0)
   let previousInvested = new Decimal(0)
+  let previousPaidOutInterest = new Decimal(0)
 
   for (const {
     date,
     invested,
     balance,
     balanceWithAccruedInterest,
+    paidOutInterest,
   } of investmentSimulation) {
-    const transactionsAmount = invested.minus(previousInvested)
+    const transactionsAmount = invested
+      .minus(previousInvested)
+      .minus(paidOutInterest.minus(previousPaidOutInterest))
     const startBalanceWithAccruedInterest =
       previousBalanceWithAccruedInterest.plus(transactionsAmount)
 
@@ -421,13 +583,14 @@ export function prepareInvestmentChartData(
 
     previousBalanceWithAccruedInterest = balanceWithAccruedInterest
     previousInvested = invested
+    previousPaidOutInterest = paidOutInterest
 
     if (chartDateTimes.has(date.getTime())) {
       chartData.push({
         date,
         invested,
         balance,
-        profit: balance.minus(invested),
+        profit: balance.minus(invested).plus(paidOutInterest),
         returnRate: returnFactor.minus(1).times(100).toDecimalPlaces(4),
       })
     }

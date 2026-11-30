@@ -15,6 +15,10 @@ import {
   DepositDetailsFormSchema,
 } from './deposit-details.form'
 import {
+  governmentBondDetailsDefaultValues,
+  GovernmentBondDetailsFormSchema,
+} from './government-bond-details.form'
+import {
   savingsAccountDetailsDefaultValues,
   SavingsAccountDetailsFormSchema,
 } from './savings-account-details.form'
@@ -22,6 +26,7 @@ import {
 const InvestmentDetailsFormSchemas = {
   DEPOSIT: DepositDetailsFormSchema,
   SAVINGS_ACCOUNT: SavingsAccountDetailsFormSchema,
+  GOVERNMENT_BOND: GovernmentBondDetailsFormSchema,
 } satisfies Record<InvestmentType, z.ZodType>
 
 export type InvestmentDetailsFormValues = {
@@ -31,6 +36,7 @@ export type InvestmentDetailsFormValues = {
 const detailsDefaultValues: InvestmentDetailsFormValues = {
   DEPOSIT: depositDetailsDefaultValues,
   SAVINGS_ACCOUNT: savingsAccountDetailsDefaultValues,
+  GOVERNMENT_BOND: governmentBondDetailsDefaultValues,
 }
 
 export const InvestmentGeneralFormSchema = z.object({
@@ -72,6 +78,14 @@ function toCreateInvestment({
         type: 'SAVINGS_ACCOUNT',
         details: InvestmentDetailsFormSchemas.SAVINGS_ACCOUNT.parse(
           details.SAVINGS_ACCOUNT
+        ),
+      }
+    case 'GOVERNMENT_BOND':
+      return {
+        name: general.name,
+        type: 'GOVERNMENT_BOND',
+        details: InvestmentDetailsFormSchemas.GOVERNMENT_BOND.parse(
+          details.GOVERNMENT_BOND
         ),
       }
   }
