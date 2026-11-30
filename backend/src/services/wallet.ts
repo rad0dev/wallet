@@ -1,3 +1,5 @@
+import type { WalletWithInvestments } from '../domain/wallet'
+
 import { summarizeInvestment } from '../domain/investment'
 import { summarizeWallet, summarizeWallets } from '../domain/wallet'
 import * as investmentRepository from '../repositories/investment'
@@ -27,7 +29,11 @@ export async function getWallets(asOf: Date, userId: string) {
   }
 }
 
-export async function getWalletById(id: string, asOf: Date, userId: string) {
+export async function getWalletById(
+  id: string,
+  asOf: Date,
+  userId: string
+): Promise<WalletWithInvestments | null> {
   const [wallet, investments] = await Promise.all([
     walletRepository.findWalletById(id, userId),
     investmentRepository.findInvestmentsByWalletId(id, userId),
@@ -37,10 +43,13 @@ export async function getWalletById(id: string, asOf: Date, userId: string) {
     return null
   }
 
+  const investmentsWithSummary = investments.map((investment) =>
+    summarizeInvestment(investment, asOf)
+  )
+
   return {
     ...wallet,
-    summary: summarizeWallet(
-      investments.map((investment) => summarizeInvestment(investment, asOf))
-    ),
+    summary: summarizeWallet(investmentsWithSummary),
+    investments: investmentsWithSummary,
   }
 }

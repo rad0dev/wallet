@@ -34,9 +34,16 @@ export const DecimalCodec = z.codec(
   }
 )
 
+export const MIN_CALENDAR_DATE = new Date('2004-01-01')
+
 export const CalendarDateCodec = z.codec(
   z.iso.date('Must be a valid date (YYYY-MM-DD)'),
-  z.date(),
+  z
+    .date()
+    .min(
+      MIN_CALENDAR_DATE,
+      `Must be on or after ${MIN_CALENDAR_DATE.toISOString().slice(0, 10)}`
+    ),
   {
     decode: (value) => new Date(value),
     encode: (value) => value.toISOString().slice(0, 10),

@@ -8,23 +8,52 @@ import { useState } from 'react'
 
 import { DeleteInvestmentDialog } from '@/features/investment/components/DeleteInvestmentDialog'
 import { EditInvestmentDialog } from '@/features/investment/components/EditInvestmentDialog'
+import { InvestmentChart } from '@/features/investment/components/InvestmentChart'
 import { InvestmentDetailsPanel } from '@/features/investment/components/InvestmentDetailsPanel'
 import { InvestmentTransactionsPanel } from '@/features/investment/components/InvestmentTransactionsPanel'
-import { INVESTMENT_TYPE_LABELS } from '@/features/investment/constants/investment.constants'
+import {
+  DEPOSIT_PERIOD_TYPE_LABELS,
+  INVESTMENT_TYPE_LABELS,
+  SAVINGS_ACCOUNT_CAPITALIZATION_LABELS,
+} from '@/features/investment/constants/investment.constants'
+import { useInvestmentChartData } from '@/features/investment/hooks/useInvestmentChartData'
 import { Button } from '@/shared/components/ui/button'
 import { Container } from '@/shared/components/ui/container'
 import { PageHeader } from '@/shared/components/ui/page-header'
 import { PageNav } from '@/shared/components/ui/page-nav'
-import { formatMoney } from '@/shared/lib/format'
+import { formatMoney, formatPercent } from '@/shared/lib/format'
 
 const routeApi = getRouteApi(
   '/_auth/wallet/$walletId_/investment/$investmentId'
 )
 
 export function InvestmentPage() {
-  const { wallet, investment } = routeApi.useLoaderData()
+  const { investment } = routeApi.useLoaderData()
+  const chartData = useInvestmentChartData(investment)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  const returnRate = chartData.data?.at(-1)?.returnRate
+  const typeDetails =
+    investment.type === 'DEPOSIT'
+      ? [
+          {
+            description: 'Interest Rate',
+            value: formatPercent(investment.details.annualInterestRate),
+          },
+          {
+            description: 'Period',
+            value: `${investment.details.period} ${DEPOSIT_PERIOD_TYPE_LABELS[investment.details.periodType]}`,
+          },
+        ]
+      : [
+          {
+            description: 'Capitalization',
+            value:
+              SAVINGS_ACCOUNT_CAPITALIZATION_LABELS[
+                investment.details.capitalization
+              ],
+          },
+        ]
 
   return (
     <>
@@ -33,11 +62,11 @@ export function InvestmentPage() {
           <PageNav>
             <Link
               to={`/wallet/$walletId`}
-              params={{ walletId: wallet.id }}
+              params={{ walletId: investment.wallet.id }}
               className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               <ArrowLeftIcon className="h-4 w-4" />
-              Back to {wallet.name}
+              Back to {investment.wallet.name}
             </Link>
           </PageNav>
         </Container>
@@ -83,7 +112,7 @@ export function InvestmentPage() {
           </Container>
         </section>
       )}
-      <section>
+      <section className="mb-6">
         <Container>
           <InvestmentDetailsPanel
             details={[
@@ -96,17 +125,18 @@ export function InvestmentPage() {
                 value: formatMoney(investment.summary.invested),
               },
               {
-                description: 'Interest',
-                value: formatMoney(investment.summary.interest),
-              },
-              {
                 description: 'Balance',
                 value: formatMoney(investment.summary.balance),
               },
               {
-                description: 'Interest Rate',
-                value: `${investment.summary.interestRate}%`,
+                description: 'Profit',
+                value: formatMoney(investment.summary.profit),
               },
+              {
+                description: 'Return (time-weighted)',
+                value: returnRate ? formatPercent(returnRate) : '—',
+              },
+              ...typeDetails,
               {
                 description: 'Start Date',
                 value: investment.details.startDate.toLocaleDateString(
@@ -116,6 +146,12 @@ export function InvestmentPage() {
               },
             ]}
           />
+        </Container>
+      </section>
+
+      <section>
+        <Container>
+          <InvestmentChart data={chartData.data} error={chartData.error} />
         </Container>
       </section>
       <EditInvestmentDialog

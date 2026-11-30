@@ -2,6 +2,7 @@ import { Router } from 'express'
 import {
   CreateWalletSchema,
   WalletSchema,
+  WalletWithInvestmentsSchema,
   WalletWithSummarySchema,
   WalletsSummarySchema,
 } from '@wallet/contracts/wallet'
@@ -39,7 +40,7 @@ router.get('/:id', isAuthenticated, requireAsOf, async (req, res) => {
       return res.status(404).json({ error: 'Wallet not found' })
     }
 
-    return res.status(200).json(WalletWithSummarySchema.encode(wallet))
+    return res.status(200).json(WalletWithInvestmentsSchema.encode(wallet))
   } catch (err) {
     console.error(err)
     return res.status(500).json({ error: 'Internal server error' })

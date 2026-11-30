@@ -2,6 +2,7 @@ import type {
   CreateInvestment,
   CreateInvestmentTransaction,
   Investment,
+  InvestmentChartDataDto,
   InvestmentDto,
   UpdateInvestment,
 } from '@wallet/contracts/investment'
@@ -11,24 +12,13 @@ import type { Wallet } from '@wallet/contracts/wallet'
 import {
   CreateInvestmentSchema,
   CreateInvestmentTransactionSchema,
+  InvestmentChartDataSchema,
   InvestmentSchema,
   UpdateInvestmentSchema,
 } from '@wallet/contracts/investment'
 import { AsOfQuerySchema } from '@wallet/contracts/query'
 
 import { api } from '@/shared/lib/axios'
-
-export async function fetchInvestments(
-  walletId: Wallet['id'],
-  asOf: AsOfQuery['asOf']
-) {
-  const { data } = await api.get<InvestmentDto[]>(
-    `/wallets/${walletId}/investments`,
-    { params: AsOfQuerySchema.encode({ asOf }) }
-  )
-
-  return InvestmentSchema.array().decode(data)
-}
 
 export async function fetchInvestment(
   id: Investment['id'],
@@ -89,4 +79,17 @@ export async function createInvestmentTransaction(
   )
 
   return InvestmentSchema.decode(data.data)
+}
+
+export async function fetchInvestmentChartData(
+  id: Investment['id'],
+  walletId: Wallet['id'],
+  asOf: AsOfQuery['asOf']
+) {
+  const { data } = await api.get<InvestmentChartDataDto>(
+    `/wallets/${walletId}/investments/${id}/chart`,
+    { params: AsOfQuerySchema.encode({ asOf }) }
+  )
+
+  return InvestmentChartDataSchema.decode(data)
 }

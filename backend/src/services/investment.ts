@@ -1,7 +1,9 @@
 import type {
+  Investment,
   InvestmentWithSummary,
   NewInvestment,
   NewInvestmentTransaction,
+  SavingsAccount,
   UpdatedInvestment,
 } from '../domain/investment'
 
@@ -10,10 +12,14 @@ import {
   InvestmentNotFoundError,
   InvestmentTransactionsNotSupportedError,
   InvestmentTypeChangeNotSupportedError,
+  NegativeBalanceError,
   WalletNotFoundError,
 } from '../domain/errors'
-import { isBefore } from 'date-fns'
-import { summarizeInvestment } from '../domain/investment'
+import {
+  hasNegativeBalance,
+  prepareInvestmentChartData,
+  summarizeInvestment,
+} from '../domain/investment'
 import * as investmentRepository from '../repositories/investment'
 import * as walletRepository from '../repositories/wallet'
 
@@ -105,8 +111,31 @@ export async function updateInvestment(
     throw new InvestmentTypeChangeNotSupportedError(investment.id)
   }
 
+  const ensureNonNegativeBalance = (currentInvestment: Investment) => {
+    if (
+      investment.type === 'SAVINGS_ACCOUNT' &&
+      currentInvestment.type === 'SAVINGS_ACCOUNT' &&
+      hasNegativeBalance(
+        {
+          ...currentInvestment,
+          details: {
+            ...investment.details,
+            transactions: currentInvestment.details.transactions,
+          },
+        },
+        asOf
+      )
+    ) {
+      throw new NegativeBalanceError(investment.id)
+    }
+  }
+
   return summarizeInvestment(
-    await investmentRepository.updateInvestment(investment, userId),
+    await investmentRepository.updateInvestment(
+      investment,
+      userId,
+      ensureNonNegativeBalance
+    ),
     asOf
   )
 }
@@ -127,23 +156,50 @@ export async function createInvestmentTransaction(
     throw new InvestmentTransactionsNotSupportedError(investment.id)
   }
 
-  const exceedsBalance = (date: Date) =>
-    transaction.amount.gt(summarizeInvestment(investment, date).summary.balance)
-
-  if (
-    transaction.type === 'WITHDRAWAL' &&
-    (exceedsBalance(asOf) ||
-      (isBefore(transaction.date, asOf) && exceedsBalance(transaction.date)))
-  ) {
-    throw new InsufficientFundsError(investment.id)
+  const ensureSufficientFunds = (savingsAccount: SavingsAccount) => {
+    if (
+      transaction.type === 'WITHDRAWAL' &&
+      hasNegativeBalance(
+        {
+          ...savingsAccount,
+          details: {
+            ...savingsAccount.details,
+            transactions: [...savingsAccount.details.transactions, transaction],
+          },
+        },
+        asOf
+      )
+    ) {
+      throw new InsufficientFundsError(savingsAccount.id)
+    }
   }
 
   return summarizeInvestment(
     await investmentRepository.createSavingsAccountTransaction(
       transaction,
       walletId,
-      userId
+      userId,
+      ensureSufficientFunds
     ),
     asOf
   )
+}
+
+export async function getInvestmentChartDataById(
+  id: string,
+  walletId: string,
+  asOf: Date,
+  userId: string
+) {
+  const investment = await investmentRepository.findInvestmentById(
+    id,
+    walletId,
+    userId
+  )
+
+  if (investment === null) {
+    return null
+  }
+
+  return prepareInvestmentChartData(investment, asOf)
 }

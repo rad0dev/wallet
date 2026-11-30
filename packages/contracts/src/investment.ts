@@ -116,14 +116,16 @@ export type UpdateInvestment = z.output<typeof UpdateInvestmentSchema>
 
 const InvestmentBaseShape = {
   id: z.string(),
-  walletId: z.string(),
+  wallet: z.object({
+    id: z.string(),
+    name: z.string(),
+  }),
   name: z.string(),
   createdAt: TimestampCodec,
   summary: z.object({
     invested: DecimalCodec,
-    interest: DecimalCodec,
     balance: DecimalCodec,
-    interestRate: DecimalCodec,
+    profit: DecimalCodec,
   }),
 }
 
@@ -162,3 +164,15 @@ export type InvestmentTransactionDto = z.input<
   typeof InvestmentTransactionSchema
 >
 export type InvestmentTransaction = z.output<typeof InvestmentTransactionSchema>
+
+export const InvestmentChartDataPointSchema = z.object({
+  date: CalendarDateCodec,
+  invested: DecimalCodec,
+  balance: DecimalCodec,
+  profit: DecimalCodec,
+  returnRate: DecimalCodec,
+})
+
+export const InvestmentChartDataSchema = z.array(InvestmentChartDataPointSchema)
+export type InvestmentChartDataDto = z.input<typeof InvestmentChartDataSchema>
+export type InvestmentChartData = z.output<typeof InvestmentChartDataSchema>

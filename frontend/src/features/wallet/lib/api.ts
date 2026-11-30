@@ -4,6 +4,7 @@ import type {
   Wallet,
   WalletDto,
   WalletsSummaryDto,
+  WalletWithInvestmentsDto,
   WalletWithSummaryDto,
 } from '@wallet/contracts/wallet'
 
@@ -12,6 +13,7 @@ import {
   CreateWalletSchema,
   WalletSchema,
   WalletsSummarySchema,
+  WalletWithInvestmentsSchema,
   WalletWithSummarySchema,
 } from '@wallet/contracts/wallet'
 
@@ -30,11 +32,11 @@ export async function fetchWallets(asOf: AsOfQuery['asOf']) {
 }
 
 export async function fetchWallet(id: Wallet['id'], asOf: AsOfQuery['asOf']) {
-  const { data } = await api.get<WalletWithSummaryDto>(`/wallets/${id}`, {
+  const { data } = await api.get<WalletWithInvestmentsDto>(`/wallets/${id}`, {
     params: AsOfQuerySchema.encode({ asOf }),
   })
 
-  return WalletWithSummarySchema.decode(data)
+  return WalletWithInvestmentsSchema.decode(data)
 }
 
 export async function createWallet(wallet: CreateWallet) {

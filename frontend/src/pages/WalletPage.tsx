@@ -26,7 +26,7 @@ import { formatMoney } from '@/shared/lib/format'
 const routeApi = getRouteApi('/_auth/wallet/$walletId')
 
 export function WalletPage() {
-  const { wallet, investments } = routeApi.useLoaderData()
+  const { wallet } = routeApi.useLoaderData()
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
 
   return (
@@ -49,10 +49,10 @@ export function WalletPage() {
           <PageHeader
             heading={wallet.name}
             description={
-              (investments.length
-                ? investments.length === 1
+              (wallet.investments.length
+                ? wallet.investments.length === 1
                   ? '1 investment'
-                  : `${investments.length} investments`
+                  : `${wallet.investments.length} investments`
                 : 'No investments') +
               ` · ${formatMoney(wallet.summary.balance)} total`
             }
@@ -73,7 +73,7 @@ export function WalletPage() {
       </section>
       <section>
         <Container>
-          {!investments || !investments.length ? (
+          {!wallet.investments.length ? (
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
@@ -103,19 +103,16 @@ export function WalletPage() {
                     value: formatMoney(wallet.summary.invested),
                   },
                   {
-                    description: 'Total Interest',
-                    value: formatMoney(wallet.summary.interest),
+                    description: 'Total Profit',
+                    value: formatMoney(wallet.summary.profit),
                   },
                   {
-                    description: 'Avg. Interest Rate',
-                    value:
-                      wallet.summary.interestRate
-                        .toDecimalPlaces(2)
-                        .toString() + '%',
+                    description: 'Balance',
+                    value: formatMoney(wallet.summary.balance),
                   },
                 ]}
               />
-              <InvestmentsList investments={investments} />
+              <InvestmentsList investments={wallet.investments} />
             </>
           )}
         </Container>

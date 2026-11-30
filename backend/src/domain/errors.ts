@@ -32,3 +32,10 @@ export class InsufficientFundsError extends Error {
     this.name = 'InsufficientFundsError'
   }
 }
+
+export class NegativeBalanceError extends Error {
+  constructor(investmentId: string) {
+    super(`Investment ${investmentId} would have a negative balance`)
+    this.name = 'NegativeBalanceError'
+  }
+}

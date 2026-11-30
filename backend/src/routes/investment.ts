@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import {
   CreateInvestmentSchema,
+  InvestmentChartDataSchema,
   InvestmentSchema,
   CreateSavingsAccountTransactionSchema,
   UpdateInvestmentSchema,
@@ -10,14 +11,17 @@ import {
   InvestmentNotFoundError,
   InvestmentTransactionsNotSupportedError,
   InvestmentTypeChangeNotSupportedError,
+  NegativeBalanceError,
   WalletNotFoundError,
 } from '../domain/errors'
+import { isAfter } from 'date-fns'
 import { requireAsOf } from '../middleware/asOf'
 import { isAuthenticated } from '../middleware/auth'
 import { deleteInvestment } from '../repositories/investment'
 import {
   createInvestment,
   createInvestmentTransaction,
+  getInvestmentChartDataById,
   getInvestmentsByWalletId,
   getInvestmentById,
   updateInvestment,
@@ -93,6 +97,10 @@ walletInvestmentsRouter.put(
         return res
           .status(409)
           .json({ error: 'Investment type cannot be changed' })
+      }
+
+      if (err instanceof NegativeBalanceError) {
+        return res.status(409).json({ error: 'Balance would become negative' })
       }
 
       console.error(err)
@@ -207,6 +215,12 @@ walletInvestmentsRouter.post(
         })
       }
 
+      if (isAfter(parsed.data.date, asOf)) {
+        return res
+          .status(400)
+          .json({ error: 'Transaction date cannot be after asOf' })
+      }
+
       const investment = await createInvestmentTransaction(
         { ...parsed.data, investmentId: `${id}` },
         `${walletId}`,
@@ -232,6 +246,35 @@ walletInvestmentsRouter.post(
         return res.status(409).json({ error: 'Insufficient funds' })
       }
 
+      console.error(err)
+      return res.status(500).json({ error: 'Internal server error' })
+    }
+  }
+)
+
+walletInvestmentsRouter.get(
+  '/:id/chart',
+  isAuthenticated,
+  requireAsOf,
+  async (req, res) => {
+    try {
+      const id = req.params.id
+      const walletId = req.params.walletId
+      const userId = res.locals.userId
+      const asOf = res.locals.asOf
+      const chartData = await getInvestmentChartDataById(
+        `${id}`,
+        `${walletId}`,
+        asOf,
+        userId
+      )
+
+      if (!chartData) {
+        return res.status(404).json({ error: 'Investment not found' })
+      }
+
+      return res.status(200).json(InvestmentChartDataSchema.encode(chartData))
+    } catch (err) {
       console.error(err)
       return res.status(500).json({ error: 'Internal server error' })
     }

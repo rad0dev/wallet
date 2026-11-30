@@ -19,7 +19,7 @@ export function InvestmentsList({
           key={investment.id}
           to="/wallet/$walletId/investment/$investmentId"
           params={{
-            walletId: investment.walletId,
+            walletId: investment.wallet.id,
             investmentId: investment.id,
           }}
         >
@@ -36,7 +36,7 @@ export function InvestmentsList({
                   {formatMoney(investment.summary.balance)}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {`${investment.summary.interestRate}%`}
+                  {formatMoney(investment.summary.profit)}
                 </p>
               </div>
               <ChevronRightIcon className="h-4 w-4 text-muted-foreground" />

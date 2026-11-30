@@ -72,7 +72,7 @@ export function InvestmentTransactionsPanel({
         openChange={setIsCreateInvestmentTransactionDialogOpen}
         type={transactionType}
         investmentId={investment.id}
-        walletId={investment.walletId}
+        walletId={investment.wallet.id}
       />
     </>
   )

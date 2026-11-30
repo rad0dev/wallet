@@ -4,11 +4,17 @@ import type {
   Investment,
   NewInvestment,
   NewSavingsAccountTransaction,
+  SavingsAccount,
   UpdatedInvestment,
 } from '../domain/investment'
+import {
+  InvestmentNotFoundError,
+  InvestmentTransactionsNotSupportedError,
+} from '../domain/errors'
 import { prisma } from '../lib/prisma'
 
 const INVESTMENT_INCLUDE = {
+  wallet: { select: { id: true, name: true } },
   deposit: true,
   savingsAccount: {
     include: {
@@ -26,6 +32,7 @@ function toDomain(row: InvestmentRow): Investment {
   const base = {
     id: row.id,
     walletId: row.walletId,
+    wallet: { id: row.wallet.id, name: row.wallet.name },
     name: row.name,
     createdAt: row.createdAt,
   }
@@ -181,14 +188,46 @@ function toUpdateInvestment(
   }
 }
 
-export async function updateInvestment(
-  investment: UpdatedInvestment,
+async function findInvestmentForUpdate(
+  tx: Prisma.TransactionClient,
+  id: string,
+  walletId: string,
   userId: string
 ): Promise<Investment> {
-  const row = await prisma.investment.update({
-    where: { id: investment.id, wallet: { id: investment.walletId, userId } },
-    data: toUpdateInvestment(investment),
+  await tx.$queryRaw`SELECT 1 FROM "SavingsAccount" WHERE "investmentId" = ${id} FOR UPDATE`
+
+  const row = await tx.investment.findUnique({
+    where: { id, wallet: { id: walletId, userId } },
     include: INVESTMENT_INCLUDE,
+  })
+
+  if (!row) {
+    throw new InvestmentNotFoundError(id)
+  }
+
+  return toDomain(row)
+}
+
+export async function updateInvestment(
+  investment: UpdatedInvestment,
+  userId: string,
+  ensureAllowed: (currentInvestment: Investment) => void
+): Promise<Investment> {
+  const row = await prisma.$transaction(async (tx) => {
+    ensureAllowed(
+      await findInvestmentForUpdate(
+        tx,
+        investment.id,
+        investment.walletId,
+        userId
+      )
+    )
+
+    return tx.investment.update({
+      where: { id: investment.id, wallet: { id: investment.walletId, userId } },
+      data: toUpdateInvestment(investment),
+      include: INVESTMENT_INCLUDE,
+    })
   })
 
   return toDomain(row)
@@ -227,9 +266,23 @@ function toCreateSavingsAccountTransaction(
 export async function createSavingsAccountTransaction(
   transaction: NewSavingsAccountTransaction,
   walletId: string,
-  userId: string
+  userId: string,
+  ensureAllowed: (savingsAccount: SavingsAccount) => void
 ): Promise<Investment> {
   const row = await prisma.$transaction(async (tx) => {
+    const investment = await findInvestmentForUpdate(
+      tx,
+      transaction.investmentId,
+      walletId,
+      userId
+    )
+
+    if (investment.type !== 'SAVINGS_ACCOUNT') {
+      throw new InvestmentTransactionsNotSupportedError(investment.id)
+    }
+
+    ensureAllowed(investment)
+
     await tx.savingsAccountTransaction.create({
       data: toCreateSavingsAccountTransaction(transaction, walletId, userId),
     })

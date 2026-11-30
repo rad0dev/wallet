@@ -69,7 +69,7 @@ export function EditInvestmentDialog({
         await updateInvestment(
           InvestmentWizardFormSchema.parse(value),
           investment.id,
-          investment.walletId,
+          investment.wallet.id,
           today()
         )
         handleOpenChange(false)

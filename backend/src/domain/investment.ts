@@ -1,3 +1,5 @@
+import type { Wallet } from './wallet'
+
 import { Decimal } from 'decimal.js'
 import { utc } from '@date-fns/utc'
 import {
@@ -6,10 +8,14 @@ import {
   addYears,
   compareAsc,
   differenceInCalendarDays,
-  getDate,
   getDaysInMonth,
   isAfter,
   isBefore,
+  isEqual,
+  max,
+  min,
+  setDate,
+  subDays,
 } from 'date-fns'
 
 const CAPITAL_GAINS_TAX_RATE = new Decimal('0.19')
@@ -58,6 +64,7 @@ export type NewInvestmentVariant =
 export type Investment = InvestmentVariant & {
   id: string
   walletId: string
+  wallet: Pick<Wallet, 'id' | 'name'>
   name: string
   createdAt: Date
 }
@@ -81,109 +88,192 @@ export type NewInvestmentTransaction = NewSavingsAccountTransaction
 
 export type InvestmentSummary = {
   invested: Decimal
-  interest: Decimal
   balance: Decimal
-  interestRate: Decimal
+  profit: Decimal
 }
 
 export type InvestmentWithSummary = Investment & {
   summary: InvestmentSummary
 }
 
-export function countSavingsAccountInvested(
-  transactions: SavingsAccountTransaction[]
-) {
-  let invested = new Decimal(0)
-  transactions.forEach((transaction) => {
-    invested =
-      transaction.type === 'CONTRIBUTION'
-        ? invested.plus(transaction.amount)
-        : invested.minus(transaction.amount)
-  })
-  return invested
+export type InvestmentSnapshot = {
+  date: Date
+  invested: Decimal
+  balance: Decimal
+  balanceWithAccruedInterest: Decimal
 }
 
-export function countSavingsAccountInterest(
+export type InvestmentChartDataPoint = InvestmentSummary & {
+  date: Date
+  returnRate: Decimal
+}
+
+function countNetInterest(grossInterest: Decimal) {
+  const roundedGrossInterest = grossInterest.toDecimalPlaces(
+    2,
+    Decimal.ROUND_DOWN
+  )
+  const tax = roundedGrossInterest
+    .times(CAPITAL_GAINS_TAX_RATE)
+    .toDecimalPlaces(2, Decimal.ROUND_UP)
+
+  return roundedGrossInterest.minus(tax)
+}
+
+function sortUniqueDates(dates: Date[]) {
+  const sortedDates = dates.toSorted(compareAsc)
+
+  return sortedDates.filter(
+    (date, index) => index === 0 || !isEqual(date, sortedDates[index - 1])
+  )
+}
+
+export function* savingsAccountSimulation(
   savingsAccount: SavingsAccount,
-  asOf: Date
-) {
-  const isCapitalizationDay = (date: Date) => {
-    if (savingsAccount.details.capitalization === 'DAILY') {
-      return true
+  asOf: Date,
+  observationDates: Date[]
+): Generator<InvestmentSnapshot> {
+  const { capitalization, startDate } = savingsAccount.details
+  const capitalizationDay = savingsAccount.details.capitalizationDay ?? 1
+  const findNextCapitalizationDate = (date: Date) => {
+    if (capitalization === 'DAILY') {
+      return addDays(date, 1, { in: utc })
     }
 
-    const capitalizationDay = Math.min(
-      savingsAccount.details.capitalizationDay ?? 1,
-      getDaysInMonth(date, { in: utc })
-    )
+    const findCapitalizationDateInMonth = (date: Date) =>
+      setDate(
+        date,
+        Math.min(capitalizationDay, getDaysInMonth(date, { in: utc })),
+        { in: utc }
+      )
+    const capitalizationDateThisMonth = findCapitalizationDateInMonth(date)
 
-    return getDate(date, { in: utc }) === capitalizationDay
+    if (isAfter(capitalizationDateThisMonth, date)) {
+      return capitalizationDateThisMonth
+    }
+
+    return findCapitalizationDateInMonth(addMonths(date, 1, { in: utc }))
   }
 
-  const startDate = savingsAccount.details.startDate
   const rates = savingsAccount.details.rates.toSorted((a, b) =>
     compareAsc(a.validFrom, b.validFrom)
   )
   const transactions = savingsAccount.details.transactions.toSorted((a, b) =>
     compareAsc(a.date, b.date)
   )
-  let accDate = startDate
-  let accBalance = new Decimal(0)
-  let accInterest = new Decimal(0)
-  let accAccrued = new Decimal(0)
-  let transactionIndex = 0
+  let simulationDate = startDate
+  let nextCapitalizationDate = findNextCapitalizationDate(startDate)
+  let currentInterestRate: Decimal | undefined
+  let nextRateIndex = 0
+  let nextTransactionIndex = 0
+  let nextObservationIndex = 0
+  let invested = new Decimal(0)
+  let balance = new Decimal(0)
+  let accruedInterest = new Decimal(0)
 
-  if (!rates.length) {
-    return new Decimal(0)
+  const findNextSimulationDate = () => {
+    const candidateDates = [
+      nextCapitalizationDate,
+      transactions[nextTransactionIndex]?.date,
+      rates[nextRateIndex]?.validFrom,
+      observationDates[nextObservationIndex],
+    ].filter((date) => date !== undefined)
+
+    return max([startDate, min(candidateDates)])
   }
 
-  while (!isAfter(accDate, asOf)) {
-    if (isCapitalizationDay(accDate)) {
-      const grossInterest = accAccrued.toDecimalPlaces(2, Decimal.ROUND_DOWN)
-      const tax = grossInterest
-        .times(CAPITAL_GAINS_TAX_RATE)
-        .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+  const countAccruedInterest = (from: Date, to: Date) => {
+    if (!currentInterestRate || !isAfter(to, from)) {
+      return new Decimal(0)
+    }
 
-      accAccrued = new Decimal(0)
-      accInterest = accInterest.plus(grossInterest.minus(tax))
-      accBalance = accBalance.plus(grossInterest.minus(tax))
+    return balance
+      .times(currentInterestRate)
+      .dividedBy(100)
+      .dividedBy(365)
+      .times(differenceInCalendarDays(to, from, { in: utc }))
+  }
+
+  while (nextObservationIndex < observationDates.length) {
+    const nextSimulationDate = findNextSimulationDate()
+
+    if (isAfter(nextSimulationDate, asOf)) {
+      return
+    }
+
+    accruedInterest = accruedInterest.plus(
+      countAccruedInterest(simulationDate, nextSimulationDate)
+    )
+    simulationDate = nextSimulationDate
+
+    if (!isAfter(nextCapitalizationDate, simulationDate)) {
+      const netInterest = countNetInterest(accruedInterest)
+
+      accruedInterest = new Decimal(0)
+      balance = balance.plus(netInterest)
+      nextCapitalizationDate = findNextCapitalizationDate(simulationDate)
     }
 
     while (
-      transactionIndex < transactions.length &&
-      !isAfter(transactions[transactionIndex].date, accDate)
+      nextTransactionIndex < transactions.length &&
+      !isAfter(transactions[nextTransactionIndex].date, simulationDate)
     ) {
-      const transaction = transactions[transactionIndex]
-      accBalance =
+      const transaction = transactions[nextTransactionIndex]
+      const transactionAmount =
         transaction.type === 'CONTRIBUTION'
-          ? accBalance.plus(transaction.amount)
-          : accBalance.minus(transaction.amount)
-      transactionIndex++
+          ? new Decimal(0).plus(transaction.amount)
+          : new Decimal(0).minus(transaction.amount)
+
+      invested = invested.plus(transactionAmount)
+      balance = balance.plus(transactionAmount)
+      nextTransactionIndex++
     }
 
-    const rate = rates.findLast((rate) => !isAfter(rate.validFrom, accDate))
+    while (
+      nextRateIndex < rates.length &&
+      !isAfter(rates[nextRateIndex].validFrom, simulationDate)
+    ) {
+      currentInterestRate = rates[nextRateIndex].annualInterestRate
+      nextRateIndex++
+    }
 
-    if (rate) {
-      accAccrued = accAccrued.plus(
-        accBalance.times(rate.annualInterestRate).dividedBy(100).dividedBy(365)
+    if (!isAfter(observationDates[nextObservationIndex], simulationDate)) {
+      const dayAfterObservation = addDays(simulationDate, 1, { in: utc })
+      const accruedInterestAtDayEnd = accruedInterest.plus(
+        countAccruedInterest(simulationDate, dayAfterObservation)
       )
+      const balanceWithAccruedInterest = balance.plus(
+        countNetInterest(accruedInterestAtDayEnd)
+      )
+      nextObservationIndex++
+
+      yield {
+        date: simulationDate,
+        invested,
+        balance,
+        balanceWithAccruedInterest,
+      }
     }
-
-    accDate = addDays(accDate, 1, { in: utc })
   }
-
-  return accInterest
 }
 
-export function countSavingsAccountInterestRate(
-  savingsAccount: SavingsAccount,
-  asOf: Date
-) {
-  const rate = savingsAccount.details.rates
-    .toSorted((a, b) => compareAsc(a.validFrom, b.validFrom))
-    .findLast((rate) => !isAfter(rate.validFrom, asOf))
+export function hasNegativeBalance(savingsAccount: SavingsAccount, asOf: Date) {
+  const withdrawalDates = savingsAccount.details.transactions
+    .filter((transaction) => transaction.type === 'WITHDRAWAL')
+    .map((transaction) => transaction.date)
+  const snapshots = savingsAccountSimulation(
+    savingsAccount,
+    asOf,
+    sortUniqueDates(withdrawalDates)
+  )
 
-  return rate?.annualInterestRate ?? new Decimal(0)
+  for (const snapshot of snapshots) {
+    if (snapshot.balance.lt(0)) {
+      return true
+    }
+  }
+
+  return false
 }
 
 export function countDepositMaturityDate(deposit: Deposit) {
@@ -196,12 +286,6 @@ export function countDepositMaturityDate(deposit: Deposit) {
       : addYears(startDate, period, { in: utc })
 }
 
-export function countDepositInterestRate(deposit: Deposit, asOf: Date) {
-  return isBefore(asOf, countDepositMaturityDate(deposit))
-    ? deposit.details.annualInterestRate
-    : new Decimal(0)
-}
-
 export function countDepositInterest(deposit: Deposit, asOf: Date) {
   const { amount, annualInterestRate, startDate } = deposit.details
   const maturityDate = countDepositMaturityDate(deposit)
@@ -210,55 +294,144 @@ export function countDepositInterest(deposit: Deposit, asOf: Date) {
     return new Decimal(0)
   }
 
-  const grossInterest = amount
-    .times(annualInterestRate)
-    .dividedBy(100)
-    .times(differenceInCalendarDays(maturityDate, startDate, { in: utc }))
-    .dividedBy(365)
-    .toDecimalPlaces(2, Decimal.ROUND_DOWN)
-  const tax = grossInterest
-    .times(CAPITAL_GAINS_TAX_RATE)
-    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+  return countNetInterest(
+    amount
+      .times(annualInterestRate)
+      .dividedBy(100)
+      .times(differenceInCalendarDays(maturityDate, startDate, { in: utc }))
+      .dividedBy(365)
+  )
+}
 
-  return grossInterest.minus(tax)
+export function* depositSimulation(
+  deposit: Deposit,
+  observationDates: Date[]
+): Generator<InvestmentSnapshot> {
+  const invested = deposit.details.amount
+
+  for (const date of observationDates) {
+    const interest = countDepositInterest(deposit, date)
+    const balance = invested.plus(interest)
+
+    yield {
+      date,
+      invested,
+      balance,
+      balanceWithAccruedInterest: balance,
+    }
+  }
+}
+
+function simulateInvestment(
+  investment: Investment,
+  asOf: Date,
+  observationDates: Date[]
+) {
+  if (investment.type === 'DEPOSIT') {
+    return depositSimulation(investment, observationDates)
+  }
+
+  return savingsAccountSimulation(investment, asOf, observationDates)
 }
 
 export function summarizeInvestment(
   investment: Investment,
   asOf: Date
 ): InvestmentWithSummary {
-  switch (investment.type) {
-    case 'DEPOSIT': {
-      const invested = investment.details.amount
-      const interest = countDepositInterest(investment, asOf)
+  const [investmentNow] = simulateInvestment(investment, asOf, [asOf])
+  const invested = investmentNow?.invested ?? new Decimal(0)
+  const balance = investmentNow?.balance ?? new Decimal(0)
 
-      return {
-        ...investment,
-        summary: {
-          invested,
-          interest,
-          balance: invested.plus(interest),
-          interestRate: countDepositInterestRate(investment, asOf),
-        },
-      }
+  return {
+    ...investment,
+    summary: {
+      invested,
+      balance,
+      profit: balance.minus(invested),
+    },
+  }
+}
+
+export function prepareInvestmentChartData(
+  investment: Investment,
+  asOf: Date
+): InvestmentChartDataPoint[] {
+  const findChartDates = () => {
+    const { startDate } = investment.details
+    const maxPointCount = 50
+    const days = differenceInCalendarDays(asOf, startDate, { in: utc })
+
+    if (days < 0) {
+      return []
     }
-    case 'SAVINGS_ACCOUNT': {
-      const invested = countSavingsAccountInvested(
-        investment.details.transactions.filter(
-          (transaction) => !isAfter(transaction.date, asOf)
-        )
-      )
-      const interest = countSavingsAccountInterest(investment, asOf)
 
-      return {
-        ...investment,
-        summary: {
-          invested,
-          interest,
-          balance: invested.plus(interest),
-          interestRate: countSavingsAccountInterestRate(investment, asOf),
-        },
-      }
+    if (days < maxPointCount) {
+      return Array.from({ length: days + 1 }, (_, index) =>
+        addDays(startDate, index, { in: utc })
+      )
+    }
+
+    const daysBetweenPoints = days / (maxPointCount - 1)
+
+    return Array.from({ length: maxPointCount }, (_, index) =>
+      addDays(startDate, Math.round(index * daysBetweenPoints), { in: utc })
+    )
+  }
+  const findDayBeforeTransactionDates = () => {
+    if (investment.type === 'DEPOSIT') {
+      return []
+    }
+
+    return investment.details.transactions
+      .map((transaction) => subDays(transaction.date, 1, { in: utc }))
+      .filter((date) => !isBefore(date, investment.details.startDate))
+  }
+
+  const chartDates = findChartDates()
+  const chartDateTimes = new Set(chartDates.map((date) => date.getTime()))
+  const observationDates = sortUniqueDates([
+    ...chartDates,
+    ...findDayBeforeTransactionDates(),
+  ])
+  const investmentSimulation = simulateInvestment(
+    investment,
+    asOf,
+    observationDates
+  )
+  const chartData: InvestmentChartDataPoint[] = []
+  let returnFactor = new Decimal(1)
+  let previousBalanceWithAccruedInterest = new Decimal(0)
+  let previousInvested = new Decimal(0)
+
+  for (const {
+    date,
+    invested,
+    balance,
+    balanceWithAccruedInterest,
+  } of investmentSimulation) {
+    const transactionsAmount = invested.minus(previousInvested)
+    const startBalanceWithAccruedInterest =
+      previousBalanceWithAccruedInterest.plus(transactionsAmount)
+
+    if (startBalanceWithAccruedInterest.gt(0)) {
+      returnFactor = returnFactor
+        .times(balanceWithAccruedInterest)
+        .dividedBy(startBalanceWithAccruedInterest)
+    }
+
+    previousBalanceWithAccruedInterest = balanceWithAccruedInterest
+    previousInvested = invested
+
+    if (chartDateTimes.has(date.getTime())) {
+      chartData.push({
+        date,
+        invested,
+        balance,
+        profit: balance.minus(invested),
+        returnRate: returnFactor.minus(1).times(100).toDecimalPlaces(4),
+      })
     }
   }
+
+  return chartData
 }

@@ -27,11 +27,11 @@ export function DeleteInvestmentDialog({
 
   async function handleDeleteInvestmentSubmit() {
     try {
-      await deleteInvestment(investment.id, investment.walletId)
+      await deleteInvestment(investment.id, investment.wallet.id)
       openChange(false)
       navigate({
         to: '/wallet/$walletId',
-        params: { walletId: investment.walletId },
+        params: { walletId: investment.wallet.id },
       })
     } catch (err) {
       console.log(err)
